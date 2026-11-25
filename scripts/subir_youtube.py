@@ -50,6 +50,9 @@ PERMISOS = [
 # Retención (cuánta gente se queda y cuánto ve de cada vídeo). Se pide al conectar; las conexiones de antes no lo
 # tienen y siguen subiendo igual: solo hace falta volver a conectar para ver la retención.
 ANALITICA = "https://www.googleapis.com/auth/yt-analytics.readonly"
+# Leer, responder y moderar comentarios (lo usa el agente del canal). Igual que la analítica: hace falta volver a
+# conectar una vez para tenerlo; sin él todo lo demás sigue funcionando.
+COMENTARIOS = "https://www.googleapis.com/auth/youtube.force-ssl"
 DESCRIPCION_CANAL = Path("marca/descripcion_youtube.txt")
 PALABRAS_CLAVE_CANAL = Path("marca/palabras_clave_youtube.txt")
 CATEGORIA_EDUCACION = "27"
@@ -69,7 +72,7 @@ def credenciales(interactivo: bool = False, nueva: bool = False) -> Credentials:
 
     Con `nueva`, ignora la autorización guardada y vuelve a preguntar (para cambiar de canal o de cuenta).
     """
-    permisos = PERMISOS + [ANALITICA] if tiene_analitica() else PERMISOS  # al renovar se conservan todos
+    permisos = _permisos_guardados() or PERMISOS  # al renovar se conservan todos los que se dieron
     creds = Credentials.from_authorized_user_file(str(TOKEN), permisos) if TOKEN.exists() and not nueva else None
     if creds and creds.valid:
         return creds
@@ -85,7 +88,7 @@ def credenciales(interactivo: bool = False, nueva: bool = False) -> Credentials:
                           "o con: python scripts/subir_youtube.py --conectar")
     if not CLIENTE.exists():
         raise SinConexion(f"Falta {CLIENTE}: descárgalo de Google Cloud (mira la guía en menu/LEEME.txt).")
-    flujo = InstalledAppFlow.from_client_secrets_file(str(CLIENTE), PERMISOS + [ANALITICA])
+    flujo = InstalledAppFlow.from_client_secrets_file(str(CLIENTE), PERMISOS + [ANALITICA, COMENTARIOS])
     print("Se abre Google en tu navegador: inicia sesión con la cuenta del canal y autoriza el acceso.", flush=True)
     creds = flujo.run_local_server(
         # «select_account»: Google siempre pregunta qué cuenta usar (ahí aparecen los canales de marca).
@@ -98,12 +101,21 @@ def credenciales(interactivo: bool = False, nueva: bool = False) -> Credentials:
     return creds
 
 
+def _permisos_guardados() -> list:
+    try:
+        return list(json.loads(TOKEN.read_text(encoding="utf-8")).get("scopes", []))
+    except (OSError, ValueError):
+        return []
+
+
 def tiene_analitica() -> bool:
     """¿La conexión guardada incluye el permiso de ver la retención?"""
-    try:
-        return ANALITICA in json.loads(TOKEN.read_text(encoding="utf-8")).get("scopes", [])
-    except (OSError, ValueError):
-        return False
+    return ANALITICA in _permisos_guardados()
+
+
+def tiene_comentarios() -> bool:
+    """¿La conexión guardada deja leer, responder y moderar comentarios?"""
+    return COMENTARIOS in _permisos_guardados()
 
 
 AVISO_SIN_CANAL = ("La cuenta autorizada no tiene canal de YouTube. Crea el canal en youtube.com (foto de perfil → "

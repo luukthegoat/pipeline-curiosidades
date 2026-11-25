@@ -1603,9 +1603,12 @@ def montar_clips(carpeta_audio: Path, datos: dict, nombre: str, ruta_video: Path
         tiempos = escena.get("palabras_tiempos", [])
         ultima = (tiempos[-1]["fin_s"] - escena["inicio_s"]) if tiempos else escena["duracion_s"]
         util = min(escena["duracion_s"], ultima + COLA_TRAS_ULTIMA_PALABRA)
-        total = util + PAUSA_ENTRE_ESCENAS
+        # «espera_s»: silencio tras la voz (la cuenta atrás del quiz, que ya va dibujada en el clip)
+        total = util + PAUSA_ENTRE_ESCENAS + min(max(float(escena.get("espera_s") or 0), 0), 15)
         relativas = [{"texto": p["texto"], "inicio_s": p["inicio_s"] - escena["inicio_s"],
                       "fin_s": p["fin_s"] - escena["inicio_s"]} for p in tiempos]
+        if escena.get("sin_subtitulos"):  # el texto ya sale en el clip (la tarjeta del quiz): no se repite abajo
+            relativas = []
         subtitulos = texto_ass(relativas, total, gancho if indice == 0 else "",
                                datos.get("titulo", "") if indice == 0 else "", datos.get("palabras_clave", []))
         clip = video_ia.ruta_clip(nombre, escena["numero"])

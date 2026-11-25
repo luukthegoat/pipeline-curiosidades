@@ -57,6 +57,7 @@ TIPOS = {"efemeride": "Efeméride del día", "acertijo": "Acertijo", "futbol": "
 GTA_AL_DIA = int(os.getenv("GTA6_AL_DIA") or 6)
 FRANJAS_GTA = ("10:30", "13:00", "15:00", "17:30", "19:30", "21:30")  # el público de juegos, sobre todo por la tarde
 GTA_TIPOS = {f"gta6_{i}": f"GTA 6 ({i})" for i in range(1, GTA_AL_DIA + 1)}
+QUIZ_AL_DIA = int(os.getenv("GTA6_QUIZ_AL_DIA") or 3)  # quiz de GTA 6 (scripts/gta6_quiz.py) cuando no quedan temas
 NOMBRES = {**TIPOS, "actualidad": "Actualidad", "actualidad_2": "Actualidad (tarde)", **GTA_TIPOS}
 ACTUALIDAD_AL_DIA = 2
 INTENTOS_NOTICIAS = 4  # noticias que se intentan al día como mucho (las que no pasan la verificación no cuentan)
@@ -303,7 +304,19 @@ def _guion_gta6():
     nuevos = [r for r in _guiones_nuevos(inicio) if "_gta6_" in r.name
               and Path(pa.leer_json(r, {}).get("video") or "-").exists()]
     if not nuevos:
-        registrar("GTA 6: no quedan temas nuevos con el material oficial (o ha fallado); mira el registro.")
+        # Sin temas nuevos: un quiz de 3 preguntas con el mismo material oficial. Como mucho QUIZ_AL_DIA, para que
+        # las preguntas duren y el canal no sea solo quiz.
+        de_hoy = list(paso3_video.CARPETA_GUIONES.glob(f"{date.today().isoformat()}_gta6_quiz*.json"))
+        if len(de_hoy) >= QUIZ_AL_DIA:
+            registrar(f"GTA 6: no quedan temas nuevos y ya hay {len(de_hoy)} quiz hoy; nada más por hoy.")
+            return None
+        registrar("GTA 6: no quedan temas nuevos; hago un quiz con el material oficial.")
+        inicio = time.time() - 1
+        pa.ejecutar("gta6_quiz.py")
+        nuevos = [r for r in _guiones_nuevos(inicio) if "_gta6_quiz" in r.name
+                  and Path(pa.leer_json(r, {}).get("video") or "-").exists()]
+        if not nuevos:
+            registrar("GTA 6: el quiz ha fallado; mira el registro.")
     return nuevos[-1] if nuevos else None
 
 
