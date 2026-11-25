@@ -1,4 +1,6 @@
-"""Foto de perfil de «MenteInquieta67»: bombilla dorada con una chispa dentro, sobre fondo oscuro.
+"""Foto de perfil de «Neon y Gasolina»: las iniciales «NG» en neón (rosa y cian) sobre fondo oscuro.
+
+Estilo de neón de los 80, con el ambiente de Vice City pero sin copiar ningún logo de Rockstar.
 
 Crea en esta carpeta:
   - perfil_1080.png          : foto de perfil para TikTok / Instagram (1080x1080)
@@ -10,88 +12,96 @@ Uso (desde la carpeta principal):  .venv\\Scripts\\python.exe marca\\crear_logo.
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 CARPETA = Path(__file__).resolve().parent
 TAM = 1080
-S = 4  # se dibuja a 4x y se reduce: bordes suaves
-DORADO = (255, 196, 0)       # el mismo amarillo de los subtítulos
-DORADO_CLARO = (255, 226, 120)
-FONDO_CENTRO = (30, 36, 54)
-FONDO_BORDE = (10, 12, 20)
+ROSA = (255, 46, 136)
+CIAN = (25, 227, 255)
+BLANCO_ROSA = (255, 214, 235)
+BLANCO_CIAN = (215, 250, 255)
+FONDO_CENTRO = (44, 16, 70)
+FONDO_BORDE = (8, 4, 18)
 
 
-def fondo() -> Image.Image:
-    """Degradado radial oscuro (más claro en el centro)."""
-    pequeno = 270
-    img = Image.new("RGB", (pequeno, pequeno))
+def fuente(tamano: int) -> ImageFont.FreeTypeFont:
+    for nombre in ("ariblk.ttf", "arialbd.ttf"):
+        try:
+            return ImageFont.truetype(nombre, tamano)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def fondo(ancho: int = TAM, alto: int = TAM) -> Image.Image:
+    """Degradado radial morado oscuro (más claro en el centro)."""
+    peq = (max(2, ancho // 8), max(2, alto // 8))
+    img = Image.new("RGB", peq)
     pix = img.load()
-    c = pequeno / 2
-    for y in range(pequeno):
-        for x in range(pequeno):
-            t = min(1.0, math.hypot(x - c, y - c) / (pequeno * 0.62))
+    cx, cy = peq[0] / 2, peq[1] / 2
+    for y in range(peq[1]):
+        for x in range(peq[0]):
+            t = min(1.0, math.hypot((x - cx) / max(1.0, peq[0] / peq[1]), y - cy) / (peq[1] * 0.7))
             pix[x, y] = tuple(round(a + (b - a) * t) for a, b in zip(FONDO_CENTRO, FONDO_BORDE))
-    return img.resize((TAM * S, TAM * S), Image.BICUBIC)
+    return img.resize((ancho, alto), Image.BICUBIC)
 
 
-def silueta_bombilla(d: ImageDraw.ImageDraw, color, encoger: float = 0) -> None:
-    """Cristal (círculo) + cuello que se estrecha hacia la rosca. `encoger` la reduce para hacer el contorno."""
-    cx, cy, r = 540 * S, 455 * S, 235 * S
-    r -= encoger
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=color)
-    arriba, abajo = cy + 150 * S, 735 * S
-    ancho_arriba, ancho_abajo = 150 * S - encoger, 92 * S - encoger
-    d.polygon([(cx - ancho_arriba, arriba), (cx + ancho_arriba, arriba),
-               (cx + ancho_abajo, abajo - encoger * 0.3), (cx - ancho_abajo, abajo - encoger * 0.3)], fill=color)
-
-
-def chispa(d: ImageDraw.ImageDraw, cx, cy, radio, color, delgadez: float = 0.22) -> None:
-    """Destello de cuatro puntas."""
-    puntos = []
-    for i in range(8):
-        angulo = math.pi / 4 * i - math.pi / 2
-        r = radio if i % 2 == 0 else radio * delgadez
-        puntos.append((cx + r * math.cos(angulo), cy + r * math.sin(angulo)))
-    d.polygon(puntos, fill=color)
+def neon(lienzo: Image.Image, dibujar, color, nucleo) -> Image.Image:
+    """Efecto de tubo de neón: halo ancho, halo cercano y el tubo con el centro casi blanco."""
+    resultado = lienzo.convert("RGBA")
+    for radio, alfa in ((48, 150), (18, 200), (6, 255)):
+        capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+        dibujar(ImageDraw.Draw(capa), color + (alfa,))
+        resultado = Image.alpha_composite(resultado, capa.filter(ImageFilter.GaussianBlur(radio)))
+    capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+    dibujar(ImageDraw.Draw(capa), color + (255,))
+    resultado = Image.alpha_composite(resultado, capa)
+    capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+    dibujar(ImageDraw.Draw(capa), nucleo + (255,), fino=True)
+    return Image.alpha_composite(resultado, capa.filter(ImageFilter.GaussianBlur(2)))
 
 
 def crear() -> Image.Image:
-    lienzo = fondo().convert("RGBA")
+    img = fondo()
+    f = fuente(470)
+    d = ImageDraw.Draw(img)
+    ancho_n, ancho_g = d.textlength("N", font=f), d.textlength("G", font=f)
+    separacion = -20
+    x0 = (TAM - (ancho_n + ancho_g + separacion)) / 2
+    caja = d.textbbox((0, 0), "N", font=f)
+    y0 = (TAM - (caja[3] - caja[1])) / 2 - caja[1] - 10
 
-    # Halo dorado suave detrás de la bombilla
-    halo = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
-    ImageDraw.Draw(halo).ellipse((540 * S - 330 * S, 455 * S - 330 * S, 540 * S + 330 * S, 455 * S + 330 * S),
-                                 fill=DORADO + (70,))
-    lienzo = Image.alpha_composite(lienzo, halo.filter(ImageFilter.GaussianBlur(90 * S)))
+    def letra(texto, x):
+        def dibujar(dd, color, fino=False):
+            if fino:  # el centro brillante del tubo: el contorno, más estrecho
+                dd.text((x, y0), texto, font=f, fill=(0, 0, 0, 0), stroke_width=4, stroke_fill=color)
+            else:
+                dd.text((x, y0), texto, font=f, fill=(0, 0, 0, 0), stroke_width=16, stroke_fill=color)
+        return dibujar
 
-    capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(capa)
-    # Contorno de la bombilla: silueta dorada y, encima, la misma silueta más pequeña en oscuro
-    silueta_bombilla(d, DORADO + (255,))
-    silueta_bombilla(d, (22, 26, 40, 255), encoger=30 * S)
-    # Rosca: tres franjas redondeadas
-    for i, ancho in enumerate((96, 86, 70)):
-        y = (752 + i * 42) * S
-        d.rounded_rectangle((540 * S - ancho * S, y, 540 * S + ancho * S, y + 28 * S), radius=14 * S,
-                            fill=DORADO + (255,))
-    # La chispa dentro del cristal (la «idea») y dos pequeñas fuera (la mente «inquieta»)
-    chispa(d, 540 * S, 450 * S, 150 * S, DORADO_CLARO + (255,))
-    chispa(d, 820 * S, 235 * S, 52 * S, DORADO + (255,), 0.28)
-    chispa(d, 268 * S, 250 * S, 34 * S, DORADO + (255,), 0.3)
-    lienzo = Image.alpha_composite(lienzo, capa)
-    return lienzo.resize((TAM, TAM), Image.LANCZOS).convert("RGB")
+    img = neon(img, letra("N", x0), ROSA, BLANCO_ROSA)
+    img = neon(img, letra("G", x0 + ancho_n + separacion), CIAN, BLANCO_CIAN)
+
+    # Anillo de neón alrededor (rosa arriba, cian abajo), dentro del recorte en círculo
+    def arco(inicio, fin):
+        def dibujar(dd, color, fino=False):
+            r = 470
+            dd.arc((TAM / 2 - r, TAM / 2 - r, TAM / 2 + r, TAM / 2 + r), inicio, fin, fill=color, width=4 if fino else 12)
+        return dibujar
+
+    img = neon(img, arco(195, 345), ROSA, BLANCO_ROSA)
+    img = neon(img, arco(15, 165), CIAN, BLANCO_CIAN)
+    return img.convert("RGB")
 
 
-def crear_youtube(tam: int = 800, escala: float = 0.82) -> Image.Image:
-    """Versión para YouTube (800x800): el dibujo algo más pequeño y centrado para que el recorte en
-    círculo no toque las chispas en ningún dispositivo (móvil, TV, ordenador)."""
+def crear_youtube(tam: int = 800, escala: float = 0.86) -> Image.Image:
+    """Versión para YouTube: algo más pequeña y centrada, para que el recorte en círculo no corte el anillo."""
     base = crear()
-    fondo_limpio = fondo().resize((TAM, TAM), Image.LANCZOS)
-    # El dibujo es lo que se diferencia del fondo: se reduce y se pega centrado sobre un fondo nuevo.
+    fondo_limpio = fondo()
     reducido = base.resize((round(TAM * escala), round(TAM * escala)), Image.LANCZOS)
     mascara = Image.new("L", reducido.size, 0)
     ImageDraw.Draw(mascara).ellipse((0, 0, *reducido.size), fill=255)
-    mascara = mascara.filter(ImageFilter.GaussianBlur(reducido.width * 0.06))  # borde invisible
+    mascara = mascara.filter(ImageFilter.GaussianBlur(reducido.width * 0.04))
     margen = (TAM - reducido.width) // 2
     fondo_limpio.paste(reducido, (margen, margen), mascara)
     return fondo_limpio.resize((tam, tam), Image.LANCZOS)
