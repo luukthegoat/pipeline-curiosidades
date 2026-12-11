@@ -3,7 +3,7 @@
 Arranca el servidor del menú dentro de este mismo proceso y lo muestra con pywebview (el motor
 WebView2 de Edge que trae Windows). Al cerrar la ventana se apaga todo.
 
-    .venv\\Scripts\\pythonw.exe menu\\aplicacion.py      (o doble clic en «MenteInquieta67.exe»)
+    .venv\\Scripts\\pythonw.exe menu\\aplicacion.py      (o doble clic en el acceso directo «MenteInquieta67»)
 
 - La ventana aparece al momento con una pantalla de carga; el menú se carga mientras tanto.
 - Solo hay una copia abierta: si ya lo estaba (o se está abriendo), se trae al frente esa ventana.
@@ -33,6 +33,7 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv(RAIZ / ".env")
 import webview  # noqa: E402
 
+sys.path.insert(0, str(RAIZ / "scripts"))  # canal.py está en scripts/
 TITULO = __import__("canal").NOMBRE
 PUERTO = int(os.getenv("MENU_PUERTO") or 8765)
 URL = f"http://127.0.0.1:{PUERTO}"

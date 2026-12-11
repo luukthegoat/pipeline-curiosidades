@@ -3,6 +3,12 @@
 Todos los cambios importantes del proyecto, del más reciente al más antiguo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [3.5.1] - 2026-12-11
+
+### Corregido
+- **La app no se abría** con el acceso directo ni con `MenteInquieta67.exe`: desde la 3.4.1 la ventana leía el nombre
+  del canal de `scripts/canal.py` antes de añadir `scripts` a la ruta de Python y se cerraba al arrancar sin avisar.
+
 ## [3.4.1] - 2026-11-19
 
 ### Cambiado
