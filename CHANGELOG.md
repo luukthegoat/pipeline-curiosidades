@@ -3,6 +3,16 @@
 Todos los cambios importantes del proyecto, del más reciente al más antiguo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [3.9.0] - 2026-12-17
+
+### Cambiado
+- **Acertijos difíciles**: banco nuevo de 18 clásicos de lógica y con trampa (`BANCO_DIFICIL`); los fáciles de antes
+  ya no se usan. Si se acaba, Groq propone otros y su juez descarta los fáciles (dificultad 3 o más). Sin API de
+  Claude: los Shorts siguen solo con Groq.
+- **Más comentarios**: la cuenta atrás pasa de 6 a 10 s y pide escribir la respuesta en los comentarios antes de ver
+  la solución («COMENTA ANTES DE VERLA»); tras la solución, «¿La habías acertado? Dímelo abajo». El agente felicita
+  a quien acierta y anima a quien falla sin destripar la respuesta.
+
 ## [3.8.0] - 2026-12-17
 
 ### Cambiado

@@ -286,7 +286,8 @@ def validar(visual) -> dict:
             desde = 5
         return {"tipo": tipo, "desde": desde, "texto": _corto(visual.get("texto"), 260),
                 "pregunta": _corto(visual.get("pregunta"), 70),
-                "pistas": [_corto(p, 60) for p in (visual.get("pistas") or []) if str(p).strip()][:3]}
+                "pistas": [_corto(p, 60) for p in (visual.get("pistas") or []) if str(p).strip()][:3],
+                "rotulo": _corto(visual.get("rotulo"), 40)}
     if tipo == "vineta":  # una viñeta de la historia: dibujos grandes y una frase corta debajo
         iconos = D.iconos_validos(visual.get("iconos"))[:3]
         return {"tipo": tipo, "iconos": iconos, "texto": _corto(visual.get("texto"), 60)} if iconos else {}
@@ -421,7 +422,7 @@ def escena(visual: dict, personaje: str = None):
         elif visual.get("texto"):
             base.append(_pizarra(visual["texto"], 40, 400, 46))
         base += [D.personaje(quien, 170, 1015, 320, "piensa"), D.icono("⏳", 910, 640, 160),
-                 D.texto(540, 850, "PIENSA · PUEDES PAUSAR", 42, fuente="titulo")]
+                 D.texto(540, 850, visual.get("rotulo") or "PIENSA · PUEDES PAUSAR", 42, 1000, fuente="titulo")]
         for n in range(visual["desde"], 0, -1):
             pasos.append((f'<g filter="url(#mano)"><circle cx="540" cy="645" r="150" fill="#ffd23f" stroke="{T}" '
                           f'stroke-width="10"/></g>' + D.texto(540, 656, str(n), 220, fuente="titulo", relleno=R),

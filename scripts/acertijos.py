@@ -1,8 +1,9 @@
 """Vídeos de acertijos contados como una historia: el detective cuenta el caso en viñetas, sale una tarjeta con las
-pistas y una cuenta atrás («piensa, puedes pausar») para que la gente conteste en los comentarios, y después la
+pistas y una cuenta atrás de 10 s que pide escribir la respuesta en los comentarios ANTES de verla, y después la
 solución. Todo con dibujos (scripts/dibujos_short.py), sin fotos.
 
-La app elige un acertijo clásico de su BANCO (de los de «¿por qué hace eso?», con una única solución clara) y la IA
+La app elige un acertijo DIFÍCIL de su banco (BANCO_DIFICIL: lógica y trampas clásicas en las que casi todos fallan
+al principio; los fáciles de antes ya no se usan) y la IA
 (Groq) lo cuenta en viñetas; un segundo modelo descarta los que quedan mal contados, y no se repiten
 (salida/_trabajo/acertijos.json). Si el banco se agota, la IA propone clásicos por su cuenta. El guion se guarda en
 salida/guiones como los demás: después van la voz (paso 2) y el vídeo (paso 3).
@@ -22,24 +23,22 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 import paso1_guiones
-from acertijos_banco import BANCO
+from acertijos_banco import BANCO_DIFICIL
 
 load_dotenv()
 
 HECHOS = Path("salida/_trabajo/acertijos.json")
-SEGUNDOS = 6  # la cuenta atrás
+SEGUNDOS = 10  # la cuenta atrás: tiempo para pensar y escribir la respuesta en los comentarios
 
 PROMPT = """Eres guionista de un canal español de Shorts de acertijos que se cuentan como una HISTORIA ilustrada.
-Dame {cantidad} acertijo(s) de ingenio (pensamiento lateral), de los que enganchan porque pasa algo raro y el
-espectador quiere saber por qué.
+Dame {cantidad} acertijo(s) DIFÍCILES: de lógica, de ingenio o con trampa, de los que casi todo el mundo falla al
+primer intento (y por eso discute la respuesta en los comentarios). Nada de los facilísimos que ya sabe todo el mundo.
 
 Cada acertijo:
-- SOLO acertijos CLÁSICOS y conocidos, de los que llevan años en libros y concursos (no te inventes ninguno: los
-  inventados salen flojos). Del estilo de: el hombre que vive en el piso 20 y, salvo los días de lluvia, sube en
-  ascensor solo hasta el 10 y sigue a pie (es bajito: no llega al botón; con lluvia lleva paraguas) · el hombre que
-  entra en un bar, pide un vaso de agua, el camarero le apunta con una pistola de juguete y él da las gracias y se va
-  (tenía hipo) · el padre y el hijo del accidente y el cirujano que dice «no puedo operarlo, es mi hijo» (es su
-  madre) · el camionero que va en dirección contraria y la policía no le dice nada (va andando).
+- SOLO acertijos CLÁSICOS y conocidos, de los que llevan años en libros de lógica y concursos (no te inventes
+  ninguno: los inventados salen flojos o mal resueltos). Del estilo de: los tres interruptores y la bombilla del
+  desván (por el calor) · los dos guardianes, uno que miente y otro que no (preguntar qué diría el otro) · el bate y
+  la pelota que cuestan 1,10 (cinco céntimos, no diez) · el caracol en el pozo · las ocho monedas y la balanza.
 - Tiene UNA explicación clara y correcta, que encaja con TODO lo que cuenta la historia y hace decir «¡ah, claro!».
 - Apto para todos los públicos: nada de suicidios, asesinatos, sangre ni temas ofensivos.
 - Se cuenta en 3 o 4 viñetas (la lista "historia" lleva 3 o 4 elementos, uno por viñeta), en presente, con frases fáciles de decir en voz alta. La PRIMERA viñeta empieza
@@ -76,7 +75,7 @@ def hechos() -> list:
 def _del_banco(cantidad: int) -> list:
     """Clásicos ya escritos (acertijos_banco.py) que aún no se han hecho, en orden al azar."""
     hechas = {paso1_guiones.slug(a["solucion"]) for a in hechos()} | {a.get("titulo") for a in hechos()}
-    libres = [dict(a, enunciado=" ".join(v["narracion"] for v in a["historia"]), banco=True) for a in BANCO
+    libres = [dict(a, enunciado=" ".join(v["narracion"] for v in a["historia"]), banco=True) for a in BANCO_DIFICIL
               if paso1_guiones.slug(a["solucion"]) not in hechas and a["titulo"] not in hechas]
     random.shuffle(libres)
     return libres[:cantidad]
@@ -89,7 +88,9 @@ PROMPT_JUEZ = """Eres un juez exigente de acertijos de ingenio para un canal de 
 - "delata": true si la narración, los rótulos, las pistas o los emojis revelan o insinúan la solución antes de tiempo.
 - "calidad": de 1 a 5. 5 = acertijo clásico, ingenioso, con un «¡ah, claro!»; 1-2 = flojo, obvio, absurdo, ambiguo o
   que no tiene gracia. Sé duro: ante la duda, baja la nota.
-Responde SOLO con JSON: {"juicios": [{"n": 1, "correcta": true, "completa": true, "delata": false, "calidad": 4}]}"""
+- "dificultad": de 1 a 5. 1 = lo saca casi todo el mundo en un segundo; 3 = hay que pensarlo; 5 = casi nadie lo saca.
+Responde SOLO con JSON: {"juicios": [{"n": 1, "correcta": true, "completa": true, "delata": false, "calidad": 4,
+"dificultad": 3}]}"""
 
 
 def _aprobados(api_key: str, candidatos: list) -> list:
@@ -106,7 +107,8 @@ def _aprobados(api_key: str, candidatos: list) -> list:
         return []
     notas = {int(j["n"]): int(j.get("calidad") or 0) for j in juicios
              if isinstance(j, dict) and j.get("correcta") is True and j.get("completa") is not False
-             and j.get("delata") is not True and str(j.get("n", "")).isdigit()}
+             and j.get("delata") is not True and str(j.get("n", "")).isdigit()
+             and int(j.get("dificultad") or 0) >= 3}  # los fáciles no hacen comentar
     buenos = [(notas[i], a) for i, a in enumerate(candidatos, 1) if notas.get(i, 0) >= 4]
     return [a for _, a in sorted(buenos, key=lambda par: -par[0])]
 
@@ -181,11 +183,14 @@ def guion_de(acertijo: dict, numero: int) -> dict:
     escenas = [{"narracion": v["narracion"], "visual": "story",
                 "dibujo": {"tipo": "vineta", "iconos": v["iconos"], "texto": v["texto"]}}
                for v in acertijo["historia"]]
-    escenas.append({"narracion": f"{acertijo['pregunta']} Piensa. Puedes pausar el vídeo.", "visual": "countdown",
+    escenas.append({"narracion": f"{acertijo['pregunta']} Escribe tu respuesta en los comentarios antes de ver la "
+                                 f"solución. Tienes diez segundos.", "visual": "countdown",
                     "espera_s": SEGUNDOS,
                     "dibujo": {"tipo": "cuenta", "desde": SEGUNDOS, "pregunta": acertijo["pregunta"],
-                               "pistas": acertijo["pistas"], "texto": acertijo["enunciado"]}})
-    escenas.append({"narracion": f"La respuesta: {acertijo['explicacion']}", "visual": "answer",
+                               "pistas": acertijo["pistas"], "texto": acertijo["enunciado"],
+                               "rotulo": "COMENTA ANTES DE VERLA"}})
+    escenas.append({"narracion": f"La respuesta: {acertijo['explicacion']} ¿La habías acertado? Dímelo abajo.",
+                    "visual": "answer",
                     "dibujo": {"tipo": "solucion", "texto": acertijo["solucion"], "explicacion": "",
                                "icono": acertijo.get("icono", "")}})
     escenas = [{"numero": i, **e} for i, e in enumerate(escenas, start=1)]

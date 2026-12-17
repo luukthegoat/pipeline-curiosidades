@@ -222,3 +222,188 @@ BANCO = [
        ["Siete hijas", "Cada una, un hermano"], "¿Cuántos hijos son?", "Ocho",
        "Son siete hijas y un solo hijo: el hermano es el mismo para todas ellas. Ocho, no catorce.", "8️⃣"),
 ]
+
+
+# Acertijos DIFÍCILES (desde el 17-dic-2026): los de arriba son demasiado fáciles y casi nadie comentaba. Estos son
+# clásicos de lógica y de «trampa» en los que la mayoría falla al primer intento (y por eso discute en comentarios).
+# Comprobados a mano: una única solución, la historia da todos los datos y nada la delata.
+BANCO_DIFICIL = [
+    _a("¿Qué interruptor enciende la bombilla?", [
+        ("En el sótano hay tres interruptores. Solo uno enciende la bombilla del desván, tres pisos más arriba.",
+         ["🎚️", "💡", "🏠"], "Tres interruptores"),
+        ("Desde el sótano no se ve el desván, y no hay nadie arriba que te pueda ayudar.", ["🚪", "🙈"],
+         "No se ve nada"),
+        ("Puedes tocar los interruptores todo lo que quieras, pero solo puedes subir al desván una vez.",
+         ["☝️", "🪜"], "Solo una subida")],
+       ["Tres interruptores, una bombilla", "Desde abajo no se ve", "Solo subes una vez"], "¿Cómo sabes cuál es?",
+       "Por el calor de la bombilla",
+       "Enciende el primero cinco minutos y apágalo; enciende el segundo y sube. Si luce, es el segundo; si está "
+       "apagada pero caliente, el primero; si está fría, el tercero.", "🌡️"),
+    _a("¿Qué les dijo el sabio?", [
+        ("Un rey anciano deja su reino al hijo cuyo caballo llegue el último a la ciudad.", ["👑", "🐎", "🐎"],
+         "Gana el más lento"),
+        ("Los dos príncipes salen a paso de tortuga. Pasan los días y ninguno se atreve a avanzar.", ["🐢", "📅"],
+         "Días parados"),
+        ("Un sabio les dice solo dos palabras. Los dos saltan a un caballo y salen al galope.", ["🧙", "💬", "💨"],
+         "¡Al galope!")],
+       ["Gana el caballo que llegue último", "Dos palabras del sabio", "Ahora corren a toda prisa"],
+       "¿Qué les dijo el sabio?", "Cambiaos los caballos",
+       "Cada uno monta el caballo del otro. Si llega primero, el caballo que llega antes es el de su hermano, y el "
+       "suyo, que va detrás, gana.", "🔄"),
+    _a("¿Qué pregunta te salva?", [
+        ("Estás ante dos puertas: una lleva a la libertad y la otra a una celda para siempre.", ["🚪", "🚪"],
+         "Dos puertas"),
+        ("Cada puerta tiene un guardián. Uno siempre dice la verdad y el otro siempre miente.", ["💂", "💂"],
+         "Verdad y mentira"),
+        ("No sabes quién es quién, y solo puedes hacer una pregunta a uno de los dos.", ["❓", "☝️"],
+         "Una sola pregunta")],
+       ["Uno siempre miente", "El otro siempre dice la verdad", "Solo una pregunta"], "¿Qué pregunta harías?",
+       "¿Cuál diría tu compañero?",
+       "Pregunta a cualquiera qué puerta diría el otro que es la buena, y elige la contraria: los dos te señalan la "
+       "mala.", "🔀"),
+    _a("¿Cómo cruza el río sin perder nada?", [
+        ("Un granjero tiene que cruzar un río con un lobo, una cabra y una col.", ["🐺", "🐐", "🥬"],
+         "Lobo, cabra y col"),
+        ("Su barca es tan pequeña que solo caben él y una de las tres cosas.", ["🛶", "☝️"], "Barca pequeña"),
+        ("Si los deja solos, el lobo se come la cabra, y la cabra se come la col.", ["⚠️", "🐺", "🐐"],
+         "Cuidado")],
+       ["Solo cabe una cosa", "Lobo con cabra, no", "Cabra con col, no"], "¿Cómo lo cruza todo?",
+       "La cabra va y vuelve",
+       "Cruza la cabra. Vuelve y cruza el lobo, pero se trae de vuelta la cabra. Cruza la col. Vuelve solo y cruza "
+       "la cabra.", "🐐"),
+    _a("¿Cuántos peldaños cubrirá el agua?", [
+        ("Un barco está amarrado en el puerto, con una escalera de cuerda colgando por un costado.", ["🚢", "🪜"],
+         "Barco en el puerto"),
+        ("Los peldaños están a veinte centímetros uno de otro, y el agua cubre justo el primero.", ["📏", "🌊"],
+         "20 cm por peldaño"),
+        ("Sube la marea: el agua crece veinte centímetros cada hora durante tres horas.", ["🌊", "⏱️", "⬆️"],
+         "Sube la marea")],
+       ["Peldaños cada 20 cm", "El agua sube 20 cm por hora", "Tres horas"], "¿Cuántos peldaños cubrirá?",
+       "Solo uno",
+       "El barco flota: sube con la marea, y la escalera con él. El agua seguirá cubriendo solo el primer peldaño.",
+       "⛵"),
+    _a("¿Cuánto pesa el ladrillo?", [
+        ("Un albañil pone un ladrillo en la báscula y les suelta un acertijo a sus compañeros.",
+         ["👷", "🧱", "⚖️"], "En la báscula"),
+        ("Les dice: «Este ladrillo pesa exactamente un kilo más medio ladrillo». Ni más ni menos.", ["🧱", "➕"],
+         "1 kilo + medio ladrillo"),
+        ("Quien acierte, se libra de cargar ladrillos el resto del día. Tienen diez segundos.", ["🏋️", "😅"],
+         "El premio")],
+       ["Pesa un kilo más medio ladrillo", "Es un ladrillo normal"], "¿Cuánto pesa el ladrillo?", "Dos kilos",
+       "Si el ladrillo pesa un kilo más su mitad, ese kilo es la otra mitad. Medio ladrillo pesa un kilo: el entero, "
+       "dos.", "🧱"),
+    _a("¿Cuánto cuesta el refresco?", [
+        ("En el bar, un bocadillo y un refresco cuestan, entre los dos, un euro con diez.", ["🥪", "🥤", "💶"],
+         "1,10 € en total"),
+        ("El camarero añade que el bocadillo cuesta exactamente un euro más que el refresco.", ["🙋‍♂️", "➕"],
+         "Un euro más"),
+        ("Tu amigo te apuesta un café a que no lo calculas de cabeza en diez segundos.", ["☕", "🤝"],
+         "Apuesta un café")],
+       ["Juntos: 1,10 €", "El bocadillo, 1 € más"], "¿Cuánto cuesta el refresco?", "Cinco céntimos",
+       "Si el refresco costara diez céntimos, el bocadillo costaría un euro diez y sumarían un euro veinte. Con "
+       "cinco, el bocadillo vale un euro cinco y juntos, un euro diez.", "🪙"),
+    _a("¿Cuánto tardan cien máquinas?", [
+        ("En una fábrica, cinco máquinas hacen cinco tornillos en cinco minutos, trabajando a la vez.",
+         ["🏭", "⚙️", "🔩"], "5, 5 y 5"),
+        ("Todas las máquinas son iguales y trabajan siempre al mismo ritmo, sin parar.", ["⚙️", "⏱️"],
+         "Mismo ritmo"),
+        ("Ahora el jefe compra cien máquinas y necesita cien tornillos cuanto antes.", ["💯", "🔩"], "100 y 100")],
+       ["5 máquinas, 5 tornillos, 5 minutos", "Todas al mismo ritmo"], "¿Cuántos minutos tardan?",
+       "Cinco minutos",
+       "Cada máquina tarda cinco minutos en hacer un tornillo. Cien máquinas a la vez hacen cien tornillos en esos "
+       "mismos cinco minutos.", "⏱️"),
+    _a("¿Qué día estaba medio lago cubierto?", [
+        ("En un lago aparece una mancha de nenúfares que cada día dobla su tamaño.", ["🪷", "🏞️", "📈"],
+         "Dobla cada día"),
+        ("El día cuarenta y ocho, los nenúfares cubren el lago entero, de orilla a orilla.", ["📅", "🪷"],
+         "Día 48: lleno"),
+        ("Nadie se fijó en qué día cubrían justo la mitad del lago.", ["🤔", "📅"], "¿Y la mitad?")],
+       ["Doblan su tamaño cada día", "Día 48: lago lleno"], "¿Qué día cubrían la mitad?", "El día 47",
+       "Si cada día doblan su tamaño, el día antes de llenarlo cubrían justo la mitad: el 47, no el 24.", "🪷"),
+    _a("¿Cuántos días tarda el caracol?", [
+        ("Un caracol está en el fondo de un pozo de diez metros y quiere salir.", ["🐌", "🕳️"],
+         "Pozo de 10 metros"),
+        ("Cada día sube tres metros, pero cada noche, mientras duerme, resbala dos.", ["☀️", "⬆️", "🌙"],
+         "+3 de día, −2 de noche"),
+        ("Sin prisa, el caracol sigue así, día tras día, hasta llegar arriba del todo.", ["📅", "🐌"],
+         "Día tras día")],
+       ["Pozo de 10 metros", "Sube 3 de día", "Baja 2 de noche"], "¿Cuántos días tarda en salir?", "Ocho días",
+       "Avanza un metro al día. Al acabar el séptimo está a siete metros, y el octavo sube tres y sale antes de "
+       "resbalar.", "🐌"),
+    _a("¿Cuántos hermanos son?", [
+        ("En una familia, un chico dice: «Tengo tantos hermanos como hermanas».", ["👦", "🏠"], "Lo que dice él"),
+        ("Su hermana le contesta: «Pues yo tengo el doble de hermanos que de hermanas».", ["👧", "✌️"],
+         "Lo que dice ella"),
+        ("Los dos dicen la verdad, aunque al principio parezca imposible que cuadre.", ["✅", "🤔"],
+         "Los dos tienen razón")],
+       ["Él: tantos hermanos como hermanas", "Ella: el doble de hermanos"], "¿Cuántos chicos y chicas son?",
+       "Cuatro chicos y tres chicas",
+       "Él ve tres hermanos y tres hermanas. Ella ve cuatro hermanos y dos hermanas: el doble. Son cuatro chicos y "
+       "tres chicas.", "👨‍👩‍👧‍👦"),
+    _a("¿Cuántos calcetines tienes que sacar?", [
+        ("Se va la luz y tienes que vestirte a oscuras para salir corriendo de casa.", ["🌑", "⏰"],
+         "A oscuras"),
+        ("En el cajón hay diez calcetines negros y diez blancos, todos mezclados.", ["🧦", "🖤", "🤍"],
+         "10 negros, 10 blancos"),
+        ("No ves nada, pero necesitas un par del mismo color, te da igual cuál.", ["🙈", "🧦"], "Un par igual")],
+       ["10 negros y 10 blancos", "Cualquier par del mismo color"], "¿Cuántos sacas como mínimo?", "Tres",
+       "Con dos puede salir uno de cada color, pero el tercero será negro o blanco: seguro que hace pareja con uno "
+       "de los otros.", "🧦"),
+    _a("¿Cómo encuentras la moneda falsa?", [
+        ("Tienes ocho monedas de oro iguales, pero una es falsa y pesa un poco menos.", ["🪙", "🪙", "🪙"],
+         "8 monedas, 1 falsa"),
+        ("A simple vista no se distinguen. Solo tienes una balanza de dos platos.", ["⚖️", "👀"],
+         "Una balanza"),
+        ("Y solo puedes usar esa balanza dos veces, ni una pesada más.", ["✌️", "⚖️"], "Dos pesadas")],
+       ["8 monedas, la falsa pesa menos", "Balanza de dos platos", "Solo dos pesadas"], "¿Cómo la encuentras?",
+       "Tres contra tres",
+       "Pesa tres contra tres. Si se equilibran, la falsa es una de las dos que sobran: pésalas. Si no, de las tres "
+       "más ligeras pon una contra otra.", "⚖️"),
+    _a("¿De qué caja sacas la fruta?", [
+        ("Hay tres cajas cerradas: una de manzanas, otra de naranjas y otra con las dos frutas mezcladas.",
+         ["📦", "🍎", "🍊"], "Tres cajas"),
+        ("Alguien ha cambiado las etiquetas a propósito y ahora todas están mal puestas.", ["🏷️", "❌"],
+         "Todas mal"),
+        ("Puedes sacar una sola fruta de una sola caja, sin mirar dentro de ninguna.", ["☝️", "🙈"],
+         "Una sola fruta")],
+       ["Todas las etiquetas están mal", "Una sola fruta, una sola caja"], "¿De qué caja la sacas?",
+       "De la que pone «mezcla»",
+       "Como su etiqueta está mal, solo tiene una fruta. Si sale manzana, es la de manzanas; la que pone «naranjas» "
+       "es la mezcla, y la otra, naranjas.", "🏷️"),
+    _a("¿Qué letra va después?", [
+        ("Un examen trae una fila de letras que parece no tener sentido: U, D, T, C, C.", ["📝", "🔤"],
+         "U D T C C"),
+        ("Y sigue: S, S, O, N. Solo falta la siguiente letra para completarla.", ["➡️", "❓"], "S S O N …"),
+        ("No es ninguna palabra ni va en orden alfabético. Pero la usas todos los días.", ["🔤", "🚫"],
+         "No es el abecedario")],
+       ["U D T C C S S O N", "No es el abecedario", "La usas a diario"], "¿Qué letra va después?", "La D",
+       "Son las iniciales de los números: uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve… y diez.", "🔢"),
+    _a("¿Por qué no habla el loro?", [
+        ("Una mujer compra un loro. El vendedor le jura que repite cada palabra que oye.", ["👩", "🦜", "🏪"],
+         "Un loro parlanchín"),
+        ("En casa, ella le habla todos los días, le pone la radio y le canta canciones.", ["🗣️", "📻", "🎶"],
+         "Le habla mucho"),
+        ("Pasa un mes y el loro no ha dicho ni una palabra. Y el vendedor no mentía.", ["📅", "🤐"],
+         "Ni una palabra")],
+       ["Repite todo lo que oye", "Le hablan mucho", "El vendedor no mentía"], "¿Por qué no habla?",
+       "El loro es sordo",
+       "Es verdad que repite todo lo que oye… pero es sordo, así que no oye nada y no tiene nada que repetir.", "🦜"),
+    _a("¿Cómo lanzas el huevo sin romperlo?", [
+        ("Te dan un huevo crudo y te retan a lanzarlo un metro sin que se rompa.", ["🥚", "📏"], "El reto"),
+        ("No puedes envolverlo, ni usar cojines, ni lanzarlo sobre nada blando, ni pedir ayuda.", ["🚫", "🛏️"],
+         "Nada blando"),
+        ("Tampoco vale cogerlo al vuelo. El suelo es de piedra, duro como una roca.", ["🪨", "🙌", "❌"],
+         "Suelo de piedra")],
+       ["Huevo crudo", "Un metro", "Nada blando"], "¿Cómo lo consigues?", "Lánzalo desde más de un metro",
+       "Tíralo desde más de un metro de altura: durante el primer metro de caída no se rompe. Se rompe después, al "
+       "tocar el suelo.", "🥚"),
+    _a("¿Qué enciendes primero?", [
+        ("Llegas de noche, muerto de frío, a una cabaña perdida en la montaña.", ["🏔️", "🛖", "🌙"],
+         "Cabaña helada"),
+        ("Dentro hay una vela, una lámpara de aceite y una chimenea con leña.", ["🕯️", "🪔", "🪵"],
+         "Vela, lámpara, chimenea"),
+        ("Rebuscas en el bolsillo y solo encuentras una cerilla. Tienes que elegir bien.", ["🧥", "☝️"],
+         "Una sola")],
+       ["Vela, lámpara y chimenea", "Una sola cerilla"], "¿Qué enciendes primero?", "La cerilla",
+       "Antes de encender la vela, la lámpara o la chimenea, tienes que encender la cerilla.", "🔥"),
+]
