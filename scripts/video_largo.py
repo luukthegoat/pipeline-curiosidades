@@ -6,8 +6,8 @@ la voz de siempre y música de fondo. Las cosas aparecen en pantalla cuando la v
 
 Pasos (cada uno reutiliza lo que ya esté hecho: los archivos se nombran por su contenido, así que al corregir
 una frase del guion solo se rehacen su voz, sus dibujos y su clip):
-    guion    Claude (si está conectado; si no, Groq): índice de capítulos y luego cada capítulo con sus escenas y
-             dibujos; lo verifica Groq contra Wikipedia
+    guion    índice de capítulos y cada capítulo: Claude escribe la narración y Groq le pone los dibujos (sin Claude,
+             Groq todo); lo verifica Groq contra Wikipedia
     audio    edge-tts por escena, con los tiempos de cada palabra
     dibujos  Edge dibuja cada paso de cada escena (PNG 1920×1080) y la miniatura
     video    ffmpeg: un clip por escena, todos seguidos y la música debajo; descripción con capítulos
@@ -123,6 +123,27 @@ Los emojis tienen que ser emojis estándar (🏰 ⚔️ 👑 🚢 💣 ✈️ �
 
 Responde SOLO con un JSON: {{"escenas": [{{"narracion": "...", "visual": {{...}}}}]}}"""
 
+# Con Claude, cada capítulo se hace en dos pasos para pagar solo lo que importa: Claude escribe la narración (lo que se
+# oye) y Groq, gratis, le pone los dibujos (fichas de mapas, fechas, cifras… que son el 70 % del texto del guion).
+_CORTE = PROMPT_CAPITULO.index('Tipos de "visual"')
+PROMPT_NARRACION = (PROMPT_CAPITULO[:_CORTE].replace(
+    'Cada escena tiene "narracion" (lo que se oye) y "visual" (lo que se ve mientras tanto).',
+    'Tú escribes solo la "narracion" de cada escena (lo que se oye); los dibujos los pone otro después, así que cada\n'
+    'escena tiene que ser una idea clara que se pueda dibujar (una fecha, una cifra, un lugar, unas personas, un antes y\n'
+    'un después).') + 'Responde SOLO con un JSON: {{"escenas": [{{"narracion": "..."}}]}}')
+TIPOS_VISUAL = (PROMPT_CAPITULO[_CORTE:PROMPT_CAPITULO.index("Responde SOLO con un JSON")]
+                .replace("{{", "{").replace("}}", "}"))
+PROMPT_DIBUJOS = ("""Eres el dibujante de un canal de divulgación de historia en español con vídeos explicados con dibujos
+sencillos y un narrador (Bonesy, un esqueleto con sudadera roja). Te dan la NARRACIÓN de un capítulo, escena a escena,
+y el MATERIAL de donde sale. A cada escena le pones un "visual" que ENSEÑE justo lo que dice esa escena: sus fechas,
+cifras, nombres y lugares (los de la narración; el MATERIAL solo para completar, nunca para añadir datos nuevos).
+
+""" + TIPOS_VISUAL + """
+Varía: nunca el mismo tipo dos veces seguidas. Si la primera escena es una introducción o un gancho, usa un "narrador"
+con pose "sorpresa" o "piensa"; si la última pide comentar o suscribirse, un "narrador" con pose "senala".
+Responde SOLO con un JSON con un visual por cada escena numerada que te den, con su número:
+{"visuales": [{"escena": 1, "visual": {...}}, {"escena": 2, "visual": {...}}]}""")
+
 EXTRA_INTRO = """- Es la INTRODUCCIÓN del vídeo (antes del capítulo 1): engancha en la primera frase con este gancho:
   «{gancho}». Plantea la pregunta «{pregunta}» y promete que al final se responde («y al final verás por qué…»), y
   cuenta en 1 frase qué vamos a ver, sin destripar nada. Nada de «hola» ni presentaciones: en los primeros 30 segundos
@@ -205,7 +226,7 @@ def _llamar_claude(sistema: str, usuario: str):
     try:
         with anthropic.Anthropic(max_retries=3).beta.messages.stream(
                 model=MODELO_LARGO, max_tokens=32000,
-                output_config={"effort": "high"},
+                output_config={"effort": os.getenv("ESFUERZO_LARGO") or "low"},  # medido: la mitad de coste, igual de bien
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default",
                 system=sistema + "\n\nResponde solo con el objeto JSON, sin texto antes ni después.",
                 messages=[{"role": "user", "content": usuario}]) as stream:
@@ -240,15 +261,61 @@ def _llamar_claude(sistema: str, usuario: str):
     return paso1_guiones._desenvolver("".join(b.text for b in respuesta.content if b.type == "text"))
 
 
-def _llamar(sistema: str, usuario: str) -> dict:
+def _json_de_claude(sistema: str, usuario: str):
     for _ in range(2):
         texto = _llamar_claude(sistema, usuario)
         if texto is None:
-            break
+            return None
         try:
             return json.loads(texto)
         except ValueError:
             print("    Claude ha devuelto algo que no es JSON, repito…", flush=True)
+    return None
+
+
+def _llamar(sistema: str, usuario: str) -> dict:
+    """El índice del vídeo: Claude si está conectado; si no, Groq."""
+    datos = _json_de_claude(sistema, usuario)
+    return datos if isinstance(datos, dict) else _llamar_groq(sistema, usuario)
+
+
+def _escribir(sistema: str, sistema_narracion: str, usuario: str, material: str) -> list:
+    """Las escenas de un capítulo. Con Claude: él escribe la narración y Groq pone los dibujos. Sin Claude: Groq todo."""
+    datos = _json_de_claude(sistema_narracion, usuario)
+    narracion = [{"narracion": str(e["narracion"]).strip()} for e in (datos or {}).get("escenas", [])
+                 if isinstance(e, dict) and str(e.get("narracion", "")).strip()]
+    if not narracion:
+        return _escenas_validas(_llamar_groq(sistema, usuario))
+    for _ in range(2):  # Groq a veces se salta escenas: una segunda vuelta solo con las que faltan
+        faltan = [n for n, e in enumerate(narracion, start=1) if not isinstance(e.get("visual"), dict)]
+        if not faltan:
+            break
+        lista = "\n".join(f"{n}. {narracion[n - 1]['narracion']}" for n in faltan)
+        try:
+            respuesta = _llamar_groq(PROMPT_DIBUJOS, f"NARRACIÓN ({len(faltan)} escenas):\n{lista}\n\n"
+                                                     f"MATERIAL:\n{material[:5000]}")
+            visuales = respuesta.get("visuales") or []
+        except (RuntimeError, AttributeError) as error:
+            print(f"    Groq no ha podido poner los dibujos ({str(error)[:80]})", flush=True)
+            break
+        sueltos = iter(faltan)
+        for item in visuales:
+            if not isinstance(item, dict):
+                continue
+            numero, visual = item.get("escena"), item.get("visual")
+            if not isinstance(visual, dict) and item.get("tipo"):  # devuelto sin envolver
+                numero, visual = None, item
+            if numero not in faltan:
+                numero = next(sueltos, None)
+            if numero and isinstance(visual, dict) and visual.get("tipo"):
+                narracion[numero - 1]["visual"] = visual
+    sin_dibujo = sum(1 for e in narracion if not isinstance(e.get("visual"), dict))
+    if sin_dibujo:
+        print(f"    {sin_dibujo} escenas sin dibujo propio: van con el narrador", flush=True)
+    return _escenas_validas({"escenas": narracion})
+
+
+def _llamar_groq(sistema: str, usuario: str) -> dict:
     paso1_guiones.MAX_TOKENS = 6000  # un capítulo con sus dibujos no cabe en 3000
     api_key = os.getenv("GROQ_API_KEY")
     modelo = os.getenv("MODELO") or paso1_guiones.MODELO_POR_DEFECTO
@@ -315,8 +382,16 @@ def hacer_guion(tema: str, carpeta: Path) -> dict:
                    if es_intro else "")
                   + (EXTRA_FINAL.format(pregunta=plan.get("pregunta_final", "")) if ultimo else ""))
         material = material_de(parte.get("secciones") or [0])
+        sistema_narracion = PROMPT_NARRACION.format(
+            titulo=plan.get("titulo", tema), indice=indice,
+            que="la introducción del vídeo" if es_intro else f"el capítulo {parte['numero']}, «{parte['titulo']}» "
+                                                               f"({parte.get('idea', '')})",
+            palabras=f"Entre {minimo} y {maximo}", escenas="3-4" if es_intro else "9-12",
+            extra=(EXTRA_INTRO.format(gancho=plan.get("gancho", ""), pregunta=plan.get("pregunta_final", ""))
+                   if es_intro else "")
+                  + (EXTRA_FINAL.format(pregunta=plan.get("pregunta_final", "")) if ultimo else ""))
         for intento in range(2):
-            escenas = _escenas_validas(_llamar(sistema, f"MATERIAL:\n{material}"))
+            escenas = _escribir(sistema, sistema_narracion, f"MATERIAL:\n{material}", material)
             n = _palabras(escenas)
             if minimo * 0.85 <= n <= maximo * 1.15:
                 break
@@ -324,8 +399,9 @@ def hacer_guion(tema: str, carpeta: Path) -> dict:
         dudas = _verificar(material, escenas)
         if dudas:  # una segunda versión que corrige justo esas frases; se queda la que tenga menos dudas
             lista = "\n".join(f"- «{d['frase']}»: {d['motivo']}" for d in dudas)
-            corregidas = _escenas_validas(_llamar(sistema, f"MATERIAL:\n{material}\n\nEn una versión anterior estas frases "
-                                                           f"NO estaban respaldadas por el MATERIAL; no las repitas:\n{lista}"))
+            corregidas = _escribir(sistema, sistema_narracion,
+                                   f"MATERIAL:\n{material}\n\nEn una versión anterior estas frases NO estaban "
+                                   f"respaldadas por el MATERIAL; no las repitas:\n{lista}", material)
             if corregidas and minimo * 0.85 <= _palabras(corregidas) <= maximo * 1.15:
                 dudas_nuevas = _verificar(material, corregidas)
                 if len(dudas_nuevas) < len(dudas):

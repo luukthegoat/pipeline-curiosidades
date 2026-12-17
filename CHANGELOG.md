@@ -3,6 +3,19 @@
 Todos los cambios importantes del proyecto, del más reciente al más antiguo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [3.8.0] - 2026-12-17
+
+### Cambiado
+- **Fútbol solo masculino**: el piloto descarta el fútbol femenino en titulares, candidatas, artículos y guiones, y el
+  agente lo saca de la programación si se cuela. Si a las 16:00 no hay noticia de fútbol que valga, el Short de las
+  19:30 cuenta un momento histórico del fútbol (38 temas de Wikipedia comprobados, sin repetir hasta agotarlos).
+- **Vídeos largos más baratos**: Claude escribe solo la narración (esfuerzo bajo, medido: la mitad de coste e igual
+  de bien) y Groq le pone los dibujos. Unos 0,45 $ por vídeo. `ESFUERZO_LARGO` cambia el esfuerzo.
+
+### Arreglado
+- Los dibujos de los vídeos largos van numerados por escena y se piden otra vez los que falten (antes, si Groq se
+  saltaba escenas, se quedaban con el narrador).
+
 ## [3.7.0] - 2026-12-17
 
 ### Añadido

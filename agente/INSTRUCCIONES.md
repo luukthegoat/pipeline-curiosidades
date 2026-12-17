@@ -44,6 +44,9 @@ presupuesto propio (`cuota_agente`): úsalo en lo que más rinde.
    - **Actualidad y fútbol:** si hay `frases_sin_respaldo`, o la narración afirma algo grave (acusaciones, muertes,
      cifras) que el título exagera, corrige el título. Si el vídeo entero da por cierta una noticia que no lo es,
      o señala a un particular, `privado` y avisa con `--clave revision`.
+   - **Fútbol:** el canal solo cuenta fútbol masculino (noticias o historia). Si un vídeo de fútbol programado es de
+     fútbol femenino (Liga F, selección femenina, jugadoras, Champions femenina…), `privado` y avisa con
+     `--clave revision`.
    - **Acertijos:** que el título no destripe la solución y que conserve « | Acertijo n.º N» (es una serie
      numerada: el número hace que la gente busque el siguiente).
    - **Efemérides:** que la fecha y el año del título cuadren con la narración.

@@ -106,6 +106,26 @@ NO_ES_NOTICIA = re.compile(
     r"apuesta|quiniela|rumor|podr[ií]a|estar[ií]a|interesa|suena para|sigue en vivo|minuto a minuto|c[oó]mo queda|"
     r"opini[oó]n|\bvs\.?\b|claves del|se enfrentan?|se enfrentar[aá]n?|se miden|se medir[aá]n?|esta noche|"
     r"se jugar[aá]|se disputar[aá]|buscar[aá]n?|recibe a|visita a|antes del partido|convocatoria|en juego", re.I)
+# El canal solo cuenta fútbol masculino: fuera titulares, artículos y guiones de fútbol femenino.
+FUTBOL_FEMENINO = re.compile(
+    r"femenin[oa]s?|\bliga f\b|\bfemen[ií]\b|\bwomen|\bwsl\b|nwsl|primera iberdrola|uwcl|jugadoras|futbolistas? "
+    r"espa[nñ]olas|las chicas|campeonas|internacionales espa[nñ]olas|alexia|putellas|aitana|bonmat[ií]|paralluelo|"
+    r"jenni hermoso|montse tom[eé]|olga carmona|cata coll|irene paredes|mariona|esther gonz[aá]lez|la roja femenina",
+    re.I)
+# Si a las 16:00 no hay ninguna noticia de fútbol que valga, el vídeo de las 19:30 cuenta un momento histórico del
+# fútbol masculino (artículos de Wikipedia en español comprobados).
+HORA_FUTBOL_HISTORICO = 16
+TEMAS_FUTBOL_HISTORICO = [
+    "Copa Mundial de Fútbol de 2010", "Eurocopa 2012", "Eurocopa 2024", "Liga de Campeones de la UEFA 2013-14",
+    "Final de la Liga de Campeones de la UEFA 2008-09", "Liga de Campeones de la UEFA 1999-2000", "Eurocopa 2004",
+    "Copa Mundial de Fútbol de 1930", "Copa Mundial de Fútbol de 1950", "Copa Mundial de Fútbol de 1970",
+    "Copa Mundial de Fútbol de 1982", "Copa Mundial de Fútbol de 1986", "Copa Mundial de Fútbol de 2022",
+    "Alfredo Di Stéfano", "Ladislao Kubala", "Johan Cruyff", "Diego Armando Maradona", "Pelé",
+    "Luis Suárez Miramontes", "Telmo Zarra", "Raúl González Blanco", "Andrés Iniesta", "Xavi Hernández",
+    "Iker Casillas", "Fernando Torres", "David Villa", "Paolo Maldini", "Zinedine Zidane", "Lionel Messi",
+    "Cristiano Ronaldo", "Luis Aragonés", "Vicente del Bosque", "Ronaldinho", "Hugo Sánchez", "Emilio Butragueño",
+    "Paolo Rossi", "Franz Beckenbauer", "Leicester City Football Club"]
+USADOS_FUTBOL_HISTORICO = RAIZ / "salida" / "_trabajo" / "futbol_historico_usados.json"
 # Un guion que, aun partiendo de un resultado, se ha escrito como previa («se enfrentan esta noche», «se jugará a
 # las 21:00»): pasa cuando entre los artículos se cuela una previa del mismo partido. Se mira el título y la voz.
 GUION_PREVIA = re.compile(
@@ -119,6 +139,7 @@ da horarios o dónde verlo, o usa el futuro para lo principal. Responde SOLO con
 PROMPT_FUTBOL = """Eres el editor de un canal español de Shorts de fútbol. De los TITULARES de hoy elige hasta 3
 noticias de fútbol para un vídeo de 40 segundos, la mejor primero: resultados y goles importantes, fichajes
 confirmados, récords, lesiones de estrellas, polémicas arbitrales, la selección.
+NUNCA fútbol femenino (Liga F, selección femenina, jugadoras): el canal solo cuenta fútbol masculino.
 SOLO cosas que YA HAN PASADO y que cuentan varios medios como un hecho (un partido ya jugado, un fichaje ya oficial,
 una sanción ya impuesta). NUNCA previas de partidos que aún no se han jugado, horarios, dónde verlo, rumores de
 fichajes, quinielas ni opiniones. Si no hay ninguna que valga, devuelve la lista vacía. No repitas lo YA CONTADO.
@@ -293,10 +314,10 @@ def _guion_futbol():
     import paso1_guiones
     import radar
     titulares = [(medio, titular) for medio, titular in radar.titulares_bing(BUSQUEDAS_FUTBOL)
-                 if not NO_ES_NOTICIA.search(titular)]
+                 if not NO_ES_NOTICIA.search(titular) and not FUTBOL_FEMENINO.search(titular)]
     if not titulares:
         registrar("Fútbol: no hay titulares ahora.")
-        return None
+        return _futbol_historico_si_toca()
     datos = "TITULARES:\n" + "\n".join(f"- {medio}: {titular}" for medio, titular in titulares[:80])
     datos += "\n\nYA CONTADO:\n" + ("\n".join(f"- {t}" for t in _futbol_contado()) or "- (nada)")
     try:
@@ -307,13 +328,15 @@ def _guion_futbol():
         candidatas = []
     for candidata in candidatas[:3]:
         if (not isinstance(candidata, dict) or not candidata.get("busqueda")
-                or NO_ES_NOTICIA.search(str(candidata.get("titular", "")))):
+                or NO_ES_NOTICIA.search(str(candidata.get("titular", "")))
+                or FUTBOL_FEMENINO.search(f"{candidata.get('titular', '')} {candidata.get('busqueda', '')}")):
             continue
         registrar(f"Fútbol, candidata: {candidata.get('titular')}")
         busqueda = actualidad.buscar(str(candidata["busqueda"]), dias=2)
         # Fuera las previas del mismo partido: si se cuelan, el guion acaba contando el partido como si fuera hoy
         reconocidos = [i for i, a in enumerate(busqueda["articulos"])
-                       if a["reconocido"] and not NO_ES_NOTICIA.search(a.get("titulo", ""))]
+                       if a["reconocido"] and not NO_ES_NOTICIA.search(a.get("titulo", ""))
+                       and not FUTBOL_FEMENINO.search(a.get("titulo", ""))]
         if len({busqueda["articulos"][i]["medio"] for i in reconocidos}) < 2:
             registrar("    descartada: la cuentan menos de 2 medios reconocidos")
             continue
@@ -323,9 +346,10 @@ def _guion_futbol():
         nuevos = _guiones_nuevos(inicio)
         if nuevos:
             guion = json.loads(nuevos[-1].read_text(encoding="utf-8"))
-            motivo = _es_previa(guion)
+            texto = " ".join([guion.get("titulo", "")] + [e.get("narracion", "") for e in guion.get("escenas", [])])
+            motivo = "es de fútbol femenino" if FUTBOL_FEMENINO.search(texto) else _es_previa(guion)
             if motivo:
-                registrar(f"    descartada: el guion «{guion.get('titulo')}» es una previa ({motivo})")
+                registrar(f"    descartada: el guion «{guion.get('titulo')}» no vale ({motivo})")
                 guion["descartado"] = True
                 nuevos[-1].write_text(json.dumps(guion, ensure_ascii=False, indent=2), encoding="utf-8")
                 continue
@@ -335,7 +359,32 @@ def _guion_futbol():
                 guion["hashtags"] = ["#futbol", *guion.get("hashtags", [])][:5]
             nuevos[-1].write_text(json.dumps(guion, ensure_ascii=False, indent=2), encoding="utf-8")
             return nuevos[-1]
-    registrar("Fútbol: ninguna noticia con medios suficientes ahora; se vuelve a mirar en la próxima revisión.")
+    registrar("Fútbol: ninguna noticia con medios suficientes ahora.")
+    return _futbol_historico_si_toca()
+
+
+def _futbol_historico_si_toca():
+    """Sin noticia: hasta las 16:00 se espera a la próxima revisión; después, un momento histórico del fútbol."""
+    if datetime.now().hour < HORA_FUTBOL_HISTORICO:
+        registrar("    se vuelve a mirar en la próxima revisión.")
+        return None
+    usados = pa.leer_json(USADOS_FUTBOL_HISTORICO, [])
+    libres = [t for t in TEMAS_FUTBOL_HISTORICO if t not in usados] or TEMAS_FUTBOL_HISTORICO
+    for tema in libres[:2]:
+        registrar(f"Fútbol: sin noticia que valga; toca historia: «{tema}»")
+        usados = [t for t in usados if t != tema] + [tema]
+        pa.escribir_json(USADOS_FUTBOL_HISTORICO, usados)
+        inicio = time.time() - 1
+        pa.ejecutar("paso1_guiones.py", "--tema", tema, "--idiomas", "es", "--indicaciones",
+                    "Short de fútbol histórico: cuenta el momento clave con el resultado, los nombres y las fechas "
+                    "exactas del artículo, como una historia con tensión hasta el final.")
+        nuevos = _guiones_nuevos(inicio)
+        if nuevos:
+            guion = json.loads(nuevos[-1].read_text(encoding="utf-8"))
+            guion.update(futbol=True, futbol_historico=True, personaje="futbolista")
+            guion["hashtags"] = list(dict.fromkeys(["#futbol", "#historia", *guion.get("hashtags", [])]))[:5]
+            nuevos[-1].write_text(json.dumps(guion, ensure_ascii=False, indent=2), encoding="utf-8")
+            return nuevos[-1]
     return None
 
 
