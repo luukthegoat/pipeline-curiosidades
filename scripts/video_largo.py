@@ -6,7 +6,8 @@ la voz de siempre y música de fondo. Las cosas aparecen en pantalla cuando la v
 
 Pasos (cada uno reutiliza lo que ya esté hecho: los archivos se nombran por su contenido, así que al corregir
 una frase del guion solo se rehacen su voz, sus dibujos y su clip):
-    guion    Groq: índice de capítulos y luego cada capítulo con sus escenas y dibujos; se verifica con Wikipedia
+    guion    Claude (si está conectado; si no, Groq): índice de capítulos y luego cada capítulo con sus escenas y
+             dibujos; lo verifica Groq contra Wikipedia
     audio    edge-tts por escena, con los tiempos de cada palabra
     dibujos  Edge dibuja cada paso de cada escena (PNG 1920×1080) y la miniatura
     video    ffmpeg: un clip por escena, todos seguidos y la música debajo; descripción con capítulos
@@ -48,6 +49,11 @@ FUNDIDO = 0.25                # s del fundido cuando aparece un elemento nuevo
 PALABRAS_INTRO = (55, 90)
 PALABRAS_CAPITULO = (170, 260)
 VOLUMEN_MUSICA = 0.07
+# El guion largo lo escribe Claude, que se inventa menos datos históricos que los modelos gratis; si no está
+# conectado (ANTHROPIC_API_KEY en .env), no le queda saldo o falla, se escribe con Groq como siempre.
+# LARGO_CON_CLAUDE=0 lo apaga. La verificación sigue siendo de Groq.
+MODELO_LARGO = os.getenv("MODELO_LARGO") or "claude-opus-5-5"
+PRECIO_CLAUDE = {"claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0)}  # $ por millón (entrada, salida)
 LUFS = -14                    # volumen final del vídeo (el de referencia de YouTube)
 SECCIONES_FUERA = re.compile(r"^(véase también|referencias|notas|bibliografía|enlaces externos|filmografía|"
                              r"fuentes|lecturas|en la cultura|.*en la ficción)", re.I)
@@ -175,7 +181,74 @@ def _secciones(articulo: str) -> list:
     return secciones
 
 
+_claude_apagado = None                     # motivo por el que Claude no se usa en esta ejecución
+gasto_claude = {"llamadas": 0, "entrada": 0, "salida": 0, "usd": 0.0}
+
+
+def _apagar_claude(motivo: str) -> None:
+    global _claude_apagado
+    _claude_apagado = motivo
+    print(f"    Claude no disponible ({motivo}): sigo con Groq", flush=True)
+
+
+def _llamar_claude(sistema: str, usuario: str):
+    """Texto JSON de Claude, o None si hay que usar Groq."""
+    if _claude_apagado or os.getenv("LARGO_CON_CLAUDE", "1") == "0":
+        return None
+    if os.environ.get("ANTHROPIC_API_KEY", None) == "":  # el hueco del .env sin rellenar
+        del os.environ["ANTHROPIC_API_KEY"]
+    try:
+        import anthropic
+    except ImportError:
+        _apagar_claude("falta el paquete anthropic")
+        return None
+    try:
+        with anthropic.Anthropic(max_retries=3).beta.messages.stream(
+                model=MODELO_LARGO, max_tokens=32000,
+                output_config={"effort": "high"},
+                betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+                system=sistema + "\n\nResponde solo con el objeto JSON, sin texto antes ni después.",
+                messages=[{"role": "user", "content": usuario}]) as stream:
+            respuesta = stream.get_final_message()
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
+        _apagar_claude("la clave no vale")
+        return None
+    except anthropic.BadRequestError as error:
+        if "credit" in str(error).lower():
+            _apagar_claude("no queda saldo en la cuenta de Claude")
+        else:
+            print(f"    Claude ha rechazado la petición ({error.message[:120]}): esta parte con Groq", flush=True)
+        return None
+    except anthropic.APIStatusError as error:
+        print(f"    Claude ha fallado ({error.status_code}): esta parte con Groq", flush=True)
+        return None
+    except anthropic.APIConnectionError:
+        print("    sin conexión con Claude: esta parte con Groq", flush=True)
+        return None
+    except (anthropic.AnthropicError, TypeError):  # sin clave ni sesión el SDK lanza TypeError: no está conectado
+        _apagar_claude("no está conectado")
+        return None
+    entrada, salida = respuesta.usage.input_tokens, respuesta.usage.output_tokens
+    precio_e, precio_s = PRECIO_CLAUDE.get(MODELO_LARGO, (4.0, 20.0))
+    gasto_claude["llamadas"] += 1
+    gasto_claude["entrada"] += entrada
+    gasto_claude["salida"] += salida
+    gasto_claude["usd"] += (entrada * precio_e + salida * precio_s) / 1e6
+    if respuesta.stop_reason in ("refusal", "max_tokens"):
+        print(f"    Claude no ha terminado ({respuesta.stop_reason}): esta parte con Groq", flush=True)
+        return None
+    return paso1_guiones._desenvolver("".join(b.text for b in respuesta.content if b.type == "text"))
+
+
 def _llamar(sistema: str, usuario: str) -> dict:
+    for _ in range(2):
+        texto = _llamar_claude(sistema, usuario)
+        if texto is None:
+            break
+        try:
+            return json.loads(texto)
+        except ValueError:
+            print("    Claude ha devuelto algo que no es JSON, repito…", flush=True)
     paso1_guiones.MAX_TOKENS = 6000  # un capítulo con sus dibujos no cabe en 3000
     api_key = os.getenv("GROQ_API_KEY")
     modelo = os.getenv("MODELO") or paso1_guiones.MODELO_POR_DEFECTO
@@ -266,10 +339,15 @@ def hacer_guion(tema: str, carpeta: Path) -> dict:
                                                         "miniaturas_extra", "pregunta_final")},
              "bonesy": vestuario(plan.get("anio"), tema),
              "fuente": f"https://es.wikipedia.org/wiki/{tema.replace(' ', '_')}", "revisado": False,
+             "escrito_con": MODELO_LARGO if gasto_claude["llamadas"] else "groq",
+             "coste_claude_usd": round(gasto_claude["usd"], 2),
              "partes": partes}
     (carpeta / "guion.json").write_text(json.dumps(guion, ensure_ascii=False, indent=2), encoding="utf-8")
     total = sum(_palabras(p["escenas"]) for p in partes)
     print(f"  guion: {total} palabras (≈ {total / 2.5 / 60:.1f} min)", flush=True)
+    if gasto_claude["llamadas"]:
+        print(f"  Claude: {gasto_claude['llamadas']} llamadas, {gasto_claude['entrada']} tokens de entrada y "
+              f"{gasto_claude['salida']} de salida ≈ {gasto_claude['usd']:.2f} $", flush=True)
     return guion
 
 

@@ -3,6 +3,14 @@
 Todos los cambios importantes del proyecto, del más reciente al más antiguo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [3.7.0] - 2026-12-17
+
+### Añadido
+- **Los guiones de los vídeos largos los escribe Claude Opus 5.5** (se inventa menos datos históricos que los modelos
+  gratis). Usa la clave `ANTHROPIC_API_KEY` del `.env`; `MODELO_LARGO` cambia el modelo y `LARGO_CON_CLAUDE=0` lo apaga.
+  Si no hay clave, se acaba el saldo o falla, esa parte se escribe con Groq como antes. La verificación sigue en Groq.
+  El coste de cada guion se muestra al terminar y se guarda en `guion.json`.
+
 ## [3.6.0] - 2026-12-17
 
 ### Cambiado
