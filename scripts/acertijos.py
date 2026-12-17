@@ -178,11 +178,20 @@ def _pedir_una_vez(cantidad: int) -> list:
     return _aprobados(api_key, validos)[:cantidad] if validos else []
 
 
+# Un Short se decide en los dos primeros segundos: la voz abre con un reto (sin rótulo, que taparía la viñeta),
+# y el título lo repite. Van rotando con el número para que no suenen siempre igual.
+GANCHOS = ["Casi todo el mundo falla este acertijo.", "Este acertijo engaña a casi todos.",
+           "A ver si eres de los pocos que lo sacan.", "Parece fácil. No lo es."]
+RETOS_TITULO = ["Casi nadie lo acierta", "Solo los más listos lo sacan", "Parece fácil, pero no",
+                "Casi todos fallan"]
+
+
 def guion_de(acertijo: dict, numero: int) -> dict:
     """El guion del vídeo: las viñetas de la historia, las pistas con la cuenta atrás y la solución."""
     escenas = [{"narracion": v["narracion"], "visual": "story",
                 "dibujo": {"tipo": "vineta", "iconos": v["iconos"], "texto": v["texto"]}}
                for v in acertijo["historia"]]
+    escenas[0]["narracion"] = f"{GANCHOS[numero % len(GANCHOS)]} {escenas[0]['narracion']}"
     escenas.append({"narracion": f"{acertijo['pregunta']} Escribe tu respuesta en los comentarios antes de ver la "
                                  f"solución. Tienes diez segundos.", "visual": "countdown",
                     "espera_s": SEGUNDOS,
@@ -197,11 +206,11 @@ def guion_de(acertijo: dict, numero: int) -> dict:
     return {
         "fecha": date.today().isoformat(), "anio_evento": None, "evento": f"Acertijo {numero}", "idioma": "es",
         # El número en el título: es una serie, y quien ve uno busca el siguiente
-        "titulo": f"{acertijo['titulo'].rstrip()} | Acertijo n.º {numero}",
+        "titulo": f"{acertijo['titulo'].rstrip()} {RETOS_TITULO[numero % len(RETOS_TITULO)]} | Acertijo n.º {numero}",
         "palabras": paso1_guiones.contar_palabras(escenas),
         "escenas": escenas, "nombre_corto": f"Acertijo {numero}", "gancho": "",  # el gancho taparía la viñeta
         "musica": "misterio",
-        "hashtags": ["#acertijo", "#adivinanza", "#reto", "#ingenio"],
+        "hashtags": ["#acertijo", "#acertijodificil", "#logica", "#reto"],
         "pregunta": "¿Lo has acertado? Di la verdad en los comentarios.",
         "palabras_clave": [], "fuentes": [], "sin_respaldo": [], "verificado": False,
         "acertijo": {"numero": numero, "solucion": acertijo["solucion"]}, "estilo": "dibujos", "personaje": "detective",

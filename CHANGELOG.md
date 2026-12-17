@@ -3,6 +3,14 @@
 Todos los cambios importantes del proyecto, del más reciente al más antiguo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [3.9.1] - 2026-12-17
+
+### Cambiado
+- **Acertijos que enganchan antes**: la voz abre con un reto («Casi todo el mundo falla este acertijo»…) y el
+  título lo repite («… Casi nadie lo acierta | Acertijo n.º N»). Hashtags #acertijodificil y #logica.
+- **Banco de difíciles ampliado de 18 a 38** (unas 5 semanas sin tirar de la IA): las tres puertas del concurso,
+  el euro que falta en el hotel, el puente y la linterna, la polilla y la enciclopedia, entre otros.
+
 ## [3.9.0] - 2026-12-17
 
 ### Cambiado

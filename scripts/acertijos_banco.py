@@ -407,3 +407,192 @@ BANCO_DIFICIL = [
        ["Vela, lámpara y chimenea", "Una sola cerilla"], "¿Qué enciendes primero?", "La cerilla",
        "Antes de encender la vela, la lámpara o la chimenea, tienes que encender la cerilla.", "🔥"),
 ]
+
+# Segunda tanda de difíciles (17-dic-2026), para que el banco dure más de un mes sin tirar de la IA.
+BANCO_DIFICIL += [
+    _a("¿Cuánto tardan en cruzar el puente?", [
+        ("Cuatro amigos tienen que cruzar de noche un puente estrecho. Tardan uno, dos, cinco y diez minutos.",
+         ["🌉", "🌙", "👥"], "1, 2, 5 y 10 min"),
+        ("Solo tienen una linterna, y sin ella no se puede pisar el puente: está lleno de agujeros.",
+         ["🔦", "☝️"], "Una linterna"),
+        ("Caben como mucho dos a la vez, y cada pareja va al ritmo del más lento.", ["✌️", "🐢"],
+         "Máximo dos")],
+       ["Tardan 1, 2, 5 y 10 minutos", "Una linterna, máximo dos", "Van al ritmo del más lento"],
+       "¿Cuál es el tiempo mínimo?", "Diecisiete minutos",
+       "Cruzan el de uno y el de dos: dos minutos. Vuelve el de uno: uno. Cruzan el de cinco y el de diez: diez. "
+       "Vuelve el de dos: dos. Cruzan los dos rápidos: dos. Total, diecisiete.", "🔦"),
+    _a("¿Cómo mides 45 minutos?", [
+        ("Tienes dos cuerdas y un mechero. Cada cuerda tarda exactamente una hora en arder entera.",
+         ["🪢", "🔥", "⏱️"], "1 hora cada una"),
+        ("Pero no arden a ritmo constante: un trozo puede quemarse en segundos y otro igual tardar media hora.",
+         ["⚠️", "🪢"], "Ritmo irregular"),
+        ("Sin reloj ni regla, tienes que medir exactamente cuarenta y cinco minutos.", ["🚫", "⌚"],
+         "Sin reloj")],
+       ["Cada cuerda arde en 1 hora", "Arden a ritmo irregular", "Sin reloj"], "¿Cómo lo haces?",
+       "Una cuerda por los dos extremos",
+       "Enciende la primera por los dos extremos y la segunda por uno. La primera se acaba en media hora; entonces "
+       "enciende el otro extremo de la segunda: tarda quince minutos más.", "🪢"),
+    _a("¿Cómo sacas cuatro litros?", [
+        ("Estás junto a una fuente con dos garrafas vacías: una de tres litros y otra de cinco.",
+         ["⛲", "🫙", "🫙"], "3 y 5 litros"),
+        ("Las garrafas no tienen marcas, así que no puedes llenarlas a medias a ojo.", ["🚫", "📏"],
+         "Sin marcas"),
+        ("Necesitas llevarte exactamente cuatro litros de agua, ni una gota más ni una menos.", ["💧", "4️⃣"],
+         "Exactamente 4")],
+       ["Garrafas de 3 y 5 litros", "Sin marcas", "Agua de sobra"], "¿Cómo consigues cuatro litros?",
+       "Llenando dos veces la grande",
+       "Llena la de cinco y vacíala en la de tres: quedan dos. Tira la de tres y echa en ella esos dos litros. Vuelve "
+       "a llenar la de cinco y completa la pequeña: en la grande quedan cuatro.", "🫙"),
+    _a("¿Te quedas o cambias de puerta?", [
+        ("En un concurso hay tres puertas. Detrás de una hay un coche; detrás de las otras dos, una cabra.",
+         ["🚪", "🚗", "🐐"], "Tres puertas"),
+        ("Eliges una. El presentador, que sabe dónde está el coche, abre siempre otra con una cabra.",
+         ["🎤", "🐐"], "Abre una cabra"),
+        ("Y te ofrece cambiar tu puerta por la que queda cerrada. El coche puede ser tuyo.", ["🔄", "❓"],
+         "¿Cambias?")],
+       ["Un coche y dos cabras", "El presentador sabe dónde está", "Siempre abre una cabra"],
+       "¿Te quedas o cambias?", "Cambiar",
+       "Con tu primera elección aciertas una vez de cada tres. Las otras dos, el coche está en las otras puertas y "
+       "el presentador te quita la mala: si cambias, ganas dos de cada tres.", "🚗"),
+    _a("¿Cuántos años tiene el hijo?", [
+        ("Un padre y su hijo, juntos, suman treinta y seis años.", ["👨", "👦", "🎂"], "Suman 36"),
+        ("El padre tiene exactamente treinta años más que su hijo.", ["👨", "➕"], "30 años más"),
+        ("La mayoría contesta de cabeza en un segundo, muy segura de sí misma.", ["⚡", "🙋"],
+         "Respuesta rápida")],
+       ["Suman 36 años", "El padre tiene 30 más"], "¿Cuántos años tiene el hijo?", "Tres años",
+       "Si el hijo tuviera seis, el padre tendría treinta y seis y sumarían cuarenta y dos. Con tres, el padre tiene "
+       "treinta y tres, y juntos, treinta y seis.", "👦"),
+    _a("¿Cómo se llama la quinta hija?", [
+        ("El padre de María tiene cinco hijas, y a todas les puso nombres muy parecidos.",
+         ["👨", "👧", "5️⃣"], "Cinco hijas"),
+        ("La primera se llama Nana; la segunda, Nene; la tercera, Nini, y la cuarta, Nono.", ["🔤", "👧"],
+         "Nana, Nene, Nini, Nono"),
+        ("Falta la quinta. Mucha gente cree que ya sabe cómo sigue la serie.", ["❓", "👧"], "¿Y la quinta?")],
+       ["Padre de María", "Nana, Nene, Nini, Nono"], "¿Cómo se llama la quinta?", "María",
+       "Lo dice la primera frase: es el padre de María. La quinta hija es ella.", "👧"),
+    _a("¿Cuánto recorre la polilla?", [
+        ("En una estantería hay dos tomos de una enciclopedia, de pie y en orden: el uno a la izquierda del dos.",
+         ["📚", "1️⃣", "2️⃣"], "Tomo 1 y tomo 2"),
+        ("Las páginas de cada tomo miden cuatro centímetros de grosor, y cada tapa, medio centímetro.",
+         ["📏", "📕"], "4 cm + tapas"),
+        ("Una polilla perfora en línea recta desde la primera página del tomo uno hasta la última del tomo dos.",
+         ["🦋", "➡️"], "Primera a última")],
+       ["Tomo 1 a la izquierda del 2", "Páginas: 4 cm por tomo", "Tapas: medio centímetro"],
+       "¿Cuántos centímetros recorre?", "Un centímetro",
+       "Con los libros de pie, la primera página del tomo uno queda a su derecha, junto al tomo dos, y la última "
+       "del dos, a su izquierda. Solo atraviesa dos tapas: un centímetro.", "📚"),
+    _a("¿Qué saco tiene las monedas falsas?", [
+        ("Tienes diez sacos llenos de monedas. Las buenas pesan diez gramos cada una.",
+         ["💰", "🪙", "🔟"], "Diez sacos"),
+        ("En uno de los sacos todas las monedas son falsas y pesan un gramo más: once.", ["⚠️", "🪙"],
+         "Un saco falso"),
+        ("Tienes una báscula que marca el peso exacto, pero solo puedes usarla una vez.", ["⚖️", "☝️"],
+         "Una sola pesada")],
+       ["Buenas: 10 g, falsas: 11 g", "Un saco entero es falso", "Una sola pesada"],
+       "¿Cómo lo averiguas?", "Una moneda del primero, dos del segundo…",
+       "Saca una moneda del primer saco, dos del segundo, y así hasta diez del décimo. Si fueran buenas pesarían "
+       "550 gramos: cada gramo de más es el número del saco falso.", "⚖️"),
+    _a("¿Dónde está el euro que falta?", [
+        ("Tres amigos pagan una habitación de hotel de treinta euros: diez cada uno.",
+         ["🏨", "👥", "💶"], "30 €"),
+        ("El recepcionista ve que costaba veinticinco y manda al botones a devolver cinco. Él se queda dos y "
+         "devuelve uno a cada amigo.", ["🛎️", "🤫"], "Devuelven 5"),
+        ("Cada uno ha pagado nueve: veintisiete. Más los dos del botones, veintinueve. ¿Y el otro euro?",
+         ["🧮", "❓"], "¿27 + 2 = 29?")],
+       ["Pagan 30 €", "Costaba 25 €", "El botones se queda 2 €"], "¿Dónde está el euro?",
+       "No falta ninguno",
+       "La cuenta está mal hecha: los veintisiete que pagaron ya incluyen los dos del botones, veinticinco del hotel "
+       "y dos de él. Hay que sumar los tres devueltos: treinta.", "💶"),
+    _a("¿Cuántas velas puedes encender?", [
+        ("Un farero guarda los restos de cera de las velas que se gastan.", ["🕯️", "🏠"], "Restos de cera"),
+        ("Con los restos de siete velas gastadas puede fabricar una vela nueva, igual que las demás.",
+         ["7️⃣", "➡️", "🕯️"], "7 restos = 1 vela"),
+        ("Hoy tiene cuarenta y nueve restos y quiere aprovecharlos al máximo.", ["🔢", "💡"], "49 restos")],
+       ["7 restos hacen una vela", "Tiene 49 restos"], "¿Cuántas velas puede encender en total?", "Ocho",
+       "Con cuarenta y nueve restos hace siete velas. Al gastarse, dejan siete restos más, con los que hace una "
+       "octava.", "🕯️"),
+    _a("¿Cuánto tarda en dar las doce?", [
+        ("El reloj de la plaza da las seis: seis campanadas.", ["🕰️", "🔔", "6️⃣"], "Seis campanadas"),
+        ("Desde la primera campanada hasta la sexta pasan exactamente cinco segundos.", ["⏱️", "5️⃣"],
+         "Cinco segundos"),
+        ("A mediodía, el mismo reloj da las doce, al mismo ritmo de siempre.", ["☀️", "🔔"], "Las doce")],
+       ["6 campanadas en 5 segundos", "Mismo ritmo"], "¿Cuánto tarda en dar doce?", "Once segundos",
+       "Entre seis campanadas hay cinco esperas de un segundo. Entre doce hay once esperas: once segundos, no diez.",
+       "🔔"),
+    _a("¿Cómo partes la tarta en ocho?", [
+        ("Tienes una tarta redonda y ocho invitados a tu cumpleaños.", ["🎂", "👥"], "Ocho invitados"),
+        ("Quieres ocho trozos exactamente iguales, pero solo puedes hacer tres cortes rectos.", ["🔪", "3️⃣"],
+         "Tres cortes"),
+        ("Y no vale mover ni apilar los trozos entre corte y corte.", ["🚫", "🍰"], "Sin moverlos")],
+       ["8 trozos iguales", "Solo 3 cortes rectos", "Sin mover los trozos"], "¿Cómo la cortas?",
+       "Dos cortes en cruz y uno horizontal",
+       "Dos cortes de arriba abajo, en cruz, dan cuatro trozos. El tercero, en horizontal por la mitad de la altura, "
+       "parte cada uno en dos: ocho.", "🎂"),
+    _a("¿Cuántos nueves pinta?", [
+        ("Un pintor tiene que numerar las cien puertas de un hotel, de la uno a la cien.",
+         ["🖌️", "🚪", "💯"], "Puertas 1 a 100"),
+        ("Pinta cada número cifra a cifra, con una plantilla para cada dígito.", ["🔢", "🎨"], "Cifra a cifra"),
+        ("Su jefe le pregunta cuántos nueves va a necesitar pintar en total.", ["🙋‍♂️", "9️⃣"],
+         "¿Cuántos nueves?")],
+       ["Del 1 al 100", "Cifra a cifra"], "¿Cuántos nueves pinta?", "Veinte",
+       "Diez en las unidades: nueve, diecinueve… hasta noventa y nueve. Y otros diez en las decenas, del noventa al "
+       "noventa y nueve. Veinte.", "9️⃣"),
+    _a("¿Cómo haces cuatro triángulos?", [
+        ("Te dan seis palillos iguales, todos del mismo largo.", ["🥢", "6️⃣"], "Seis palillos"),
+        ("El reto es formar cuatro triángulos iguales, con los lados del tamaño de un palillo.", ["🔺", "4️⃣"],
+         "Cuatro triángulos"),
+        ("No puedes romperlos, doblarlos ni cruzarlos. Casi todos lo intentan sobre la mesa.", ["🚫", "✂️"],
+         "Sin romper")],
+       ["Seis palillos", "Cuatro triángulos iguales", "Sin romperlos"], "¿Cómo lo haces?",
+       "Una pirámide",
+       "En plano es imposible. Haz un triángulo en la mesa y levanta los otros tres palillos hasta juntarlos en una "
+       "punta: una pirámide de cuatro caras triangulares.", "🔺"),
+    _a("¿Cuántos animales llevó Moisés?", [
+        ("En un concurso de la tele, la presentadora lanza una pregunta rápida.", ["📺", "🎤"], "Pregunta rápida"),
+        ("¿Cuántos animales de cada especie metió Moisés en el arca?", ["🛶", "🦒", "🐘"],
+         "¿Cuántos de cada?"),
+        ("El concursante pulsa el botón al instante, convencido de que sabe la respuesta.", ["🔴", "⚡"],
+         "Pulsa enseguida")],
+       ["Moisés", "El arca", "Animales de cada especie"], "¿Cuántos metió Moisés?", "Ninguno: fue Noé",
+       "El del arca no fue Moisés: fue Noé. Casi todo el mundo contesta «dos» sin darse cuenta del cambio.", "🛶"),
+    _a("¿Cuántas ovejas le quedan?", [
+        ("Un pastor tiene diecisiete ovejas en su cercado.", ["👨‍🌾", "🐑", "🏡"], "17 ovejas"),
+        ("Una noche de tormenta se rompe la valla y se le escapan todas menos nueve.", ["⛈️", "🐑", "💨"],
+         "Se escapan"),
+        ("Por la mañana, el pastor cuenta las que siguen dentro del cercado.", ["☀️", "🔢"], "A contar")],
+       ["Tenía 17", "Se escapan todas menos 9"], "¿Cuántas le quedan?", "Nueve",
+       "Si se escapan todas menos nueve, quedan nueve. Mucha gente resta diecisiete menos nueve y dice ocho.", "🐑"),
+    _a("¿Hasta dónde entra el perro?", [
+        ("Un perro sale a correr en línea recta por un bosque enorme.", ["🐕", "🌲", "🌲"], "Un perro"),
+        ("El bosque es perfectamente redondo y mide diez kilómetros de punta a punta.", ["⭕", "📏"],
+         "10 km de ancho"),
+        ("El perro corre sin parar, sin girar nunca, de un extremo al otro.", ["➡️", "💨"], "Sin girar")],
+       ["Bosque redondo", "10 km de punta a punta", "En línea recta"], "¿Cuánto se adentra en el bosque?",
+       "Hasta la mitad",
+       "Cinco kilómetros. A partir de la mitad ya no está entrando en el bosque: está saliendo de él.", "🌲"),
+    _a("¿Cuántas manzanas tienes?", [
+        ("Encima de la mesa de la cocina hay tres manzanas rojas.", ["🍎", "🍎", "🍎"], "Tres manzanas"),
+        ("Pasas por allí y te llevas dos al bolsillo.", ["✋", "🍎", "🍎"], "Te llevas dos"),
+        ("Tu madre pregunta desde el salón cuántas manzanas quedan y cuántas tienes tú.", ["👩", "❓"],
+         "La pregunta")],
+       ["Había tres", "Te llevas dos"], "¿Cuántas tienes tú?", "Dos",
+       "En la mesa queda una, pero tú tienes las dos que te has llevado. Casi todos responden una.", "🍎"),
+    _a("¿Cuánto tarda en cruzar el túnel?", [
+        ("Un tren de un kilómetro de largo llega a un túnel que también mide un kilómetro.",
+         ["🚆", "🚇", "📏"], "1 km y 1 km"),
+        ("Va a velocidad constante: un kilómetro por minuto, sin frenar.", ["⏱️", "➡️"], "1 km por minuto"),
+        ("Hay que contar desde que entra la locomotora hasta que sale el último vagón.", ["🚂", "🏁"],
+         "Del primero al último")],
+       ["Tren de 1 km", "Túnel de 1 km", "1 km por minuto"], "¿Cuánto tarda en cruzarlo entero?",
+       "Dos minutos",
+       "Cuando la locomotora sale, a un minuto, el último vagón está entrando. Le falta otro kilómetro: dos minutos.",
+       "🚆"),
+    _a("¿Cuántos meses tienen 28 días?", [
+        ("Un profesor escribe una pregunta en la pizarra el primer día de clase.", ["👨‍🏫", "📝"],
+         "En la pizarra"),
+        ("Dice que el que acierte se libra de los deberes de toda la semana.", ["📚", "🎉"], "El premio"),
+        ("Medio aula levanta la mano a la vez con la misma respuesta. Y se equivoca.", ["🙋", "🙋‍♀️"],
+         "Medio aula falla")],
+       ["Pregunta trampa", "Medio aula falla"], "¿Cuántos meses tienen 28 días?", "Los doce",
+       "Todos los meses tienen, como mínimo, veintiocho días. Febrero es el único que tiene solo veintiocho.", "📅"),
+]
