@@ -354,6 +354,8 @@ LISTAS = Path("salida/listas_youtube.json")
 NOMBRES_LISTAS = {
     "largos": ("Historia explicada en 10 minutos", "Vídeos largos de historia explicados con dibujos."),
     "efemeride": ("Tal día como hoy", "Lo que pasó un día como hoy, contado en menos de un minuto."),
+    "acertijo": ("Acertijos con solución", "Un acertijo de ingenio cada día, numerado: ¿cuántos resuelves?"),
+    "futbol": ("Fútbol en un minuto", "Lo más importante del fútbol de cada día, en menos de un minuto."),
     "actualidad": ("Actualidad explicada", "Las noticias de España contadas con calma y con las fuentes citadas."),
     "humor": ("Diarios de la historia", "La historia contada en primera persona y con humor."),
     "ingles": ("History in English", "History shorts in English."),
@@ -372,6 +374,10 @@ def _lista_de(guion: dict, largo: bool = False) -> tuple:
         return ("largos", *NOMBRES_LISTAS["largos"])
     if guion.get("clips_propios") or "#GTA6" in guion.get("hashtags", []):
         return ("gta6", *NOMBRES_LISTAS["gta6"])
+    if guion.get("acertijo"):  # en su lista: quien acaba uno sigue con el siguiente
+        return ("acertijo", *NOMBRES_LISTAS["acertijo"])
+    if guion.get("futbol"):
+        return ("futbol", *NOMBRES_LISTAS["futbol"])
     import horarios
     tipo = horarios.tipo_de(guion)
     if tipo == "serie" and guion.get("nombre_corto"):

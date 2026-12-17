@@ -184,6 +184,10 @@ def _llamar(sistema: str, usuario: str) -> dict:
             return json.loads(paso1_guiones.llamar_groq(api_key, modelo, sistema, usuario))
         except ValueError:
             print("    respuesta sin JSON válido, repito…", flush=True)
+        except RuntimeError as error:  # Groq a veces rechaza su propio JSON (json_validate_failed): se repite
+            if "json_validate_failed" not in str(error) or intento == 2:
+                raise
+            print("    Groq no ha sabido cerrar el JSON, repito…", flush=True)
     raise RuntimeError("Groq no ha devuelto un JSON válido")
 
 

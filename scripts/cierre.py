@@ -50,6 +50,20 @@ def textos(datos: dict) -> dict:
         siguiente = diario["dia"] + 1
         pregunta = f"DAY {siguiente}?" if ingles else f"¿DÍA {siguiente}?"
         voz = f"Day {siguiente}? Subscribe." if ingles else f"¿Día {siguiente}? Suscríbete."
+    elif not ingles and (datos.get("acertijo") or {}).get("numero"):
+        # Serie: el número del siguiente da una razón concreta para suscribirse (y para volver mañana)
+        siguiente = datos["acertijo"]["numero"] + 1
+        pregunta = f"¿ACERTIJO {siguiente}?"
+        voz = f"Mañana, el acertijo {siguiente}. Suscríbete para no perdértelo."
+    elif not ingles and datos.get("futbol"):
+        pregunta = "¿FÚTBOL CADA DÍA?"
+        voz = "Cada día, lo más importante del fútbol en un minuto. Suscríbete."
+    elif not ingles and datos.get("actualidad"):
+        pregunta = "¿NOTICIAS CADA DÍA?"
+        voz = "Cada día, lo que pasa en España en un minuto. Suscríbete."
+    elif not ingles and datos.get("anio_evento"):
+        pregunta = "¿Y MAÑANA?"
+        voz = "Cada día, lo que pasó un día como hoy. Suscríbete para el de mañana."
     else:
         pregunta = "WANT MORE?" if ingles else "¿QUIERES MÁS?"
         voz = "Want more? Subscribe." if ingles else "¿Quieres más? Suscríbete."

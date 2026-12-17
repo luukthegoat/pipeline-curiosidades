@@ -74,6 +74,23 @@ FRANJA_DE = {"efemeride": "08:30", "actualidad": "14:00", "acertijo": "17:30", "
              **{t: FRANJAS_GTA[min(i, len(FRANJAS_GTA) - 1)] for i, t in enumerate(GTA_TIPOS)}}
 MARGEN_MIN = 20       # una franja a menos de esto ya no da tiempo: se pasa a la siguiente
 SEPARACION_MIN = 45   # dos vídeos no salen más juntos que esto
+# Por adelantado: la efeméride y el acertijo no dependen de lo que pase hoy, así que el piloto los deja hechos y
+# programados en YouTube para los próximos días. Si el ordenador se queda apagado, el canal sigue publicando.
+# Se usan las subidas que sobran de la cuota del día (cada día caben 6; se hacen 5), así que el colchón se llena
+# poco a poco: uno más cada día hasta tener ADELANTO_DIAS días.
+ADELANTABLES = ("efemeride", "acertijo")
+ADELANTO_DIAS = int(os.getenv("PILOTO_ADELANTO_DIAS") or 3)
+# Un vídeo largo a la semana: las horas de vídeos largos son la única vía real a la monetización (las de los Shorts
+# no cuentan). El piloto escribe el guion el lunes y te avisa; tú lo revisas en «Vídeos largos» (la IA se equivoca
+# en los datos históricos: sin revisión no se sube) y desde allí se dibuja, se monta y se sube.
+# Temas de historia de España y del mundo que se buscan mucho (títulos de artículos de Wikipedia en español).
+TEMAS_LARGOS = [
+    "Golpe de Estado en España de 1981", "Transición española", "Grande y Felicísima Armada",
+    "Atentados del 11 de marzo de 2004", "Al-Ándalus", "Guerra de la Independencia española", "Desastre del 98",
+    "Conquista de México", "Reyes Católicos", "Expedición de Magallanes-Elcano", "Franquismo",
+    "Hundimiento del RMS Titanic", "Accidente de Chernóbil", "Caída del muro de Berlín", "Felipe II de España",
+    "Guerra de sucesión española", "Hispania", "Copa Mundial de Fútbol de 2010",
+]
 
 CONFIG_INICIAL = {
     "activo": False,
@@ -87,7 +104,18 @@ BUSQUEDAS_FUTBOL = ["LaLiga", "Real Madrid", "FC Barcelona", "selección españo
 NO_ES_NOTICIA = re.compile(
     r"horario|d[oó]nde ver|a qu[eé] hora|en directo|previa|alineaci[oó]n(?:es)? probable|posible once|pron[oó]stico|"
     r"apuesta|quiniela|rumor|podr[ií]a|estar[ií]a|interesa|suena para|sigue en vivo|minuto a minuto|c[oó]mo queda|"
-    r"opini[oó]n|\bvs\.?\b|claves del", re.I)
+    r"opini[oó]n|\bvs\.?\b|claves del|se enfrentan?|se enfrentar[aá]n?|se miden|se medir[aá]n?|esta noche|"
+    r"se jugar[aá]|se disputar[aá]|buscar[aá]n?|recibe a|visita a|antes del partido|convocatoria|en juego", re.I)
+# Un guion que, aun partiendo de un resultado, se ha escrito como previa («se enfrentan esta noche», «se jugará a
+# las 21:00»): pasa cuando entre los artículos se cuela una previa del mismo partido. Se mira el título y la voz.
+GUION_PREVIA = re.compile(
+    r"se enfrentan|se enfrentar[aá]n?|se miden|se medir[aá]n?|esta noche|ma[nñ]ana se|se jugar[aá]|se juega el|"
+    r"se disputar[aá]|arranca a las|empieza a las|a las \d{1,2}[:.]\d{2}|se transmite|d[oó]nde ver|en directo|"
+    r"buscar[aá]n? (?:la|el|su)|intentar[aá]n?", re.I)
+PROMPT_PASADO = """Te paso el guion de un Short de fútbol que se publica HOY ({hoy}). ¿Cuenta un hecho que YA HA PASADO
+(un resultado, un fichaje oficial, una sanción, un récord)? Es "previa" si habla de un partido que aún no se ha jugado,
+da horarios o dónde verlo, o usa el futuro para lo principal. Responde SOLO con JSON: {{"pasado": true|false,
+"motivo": "una frase"}}"""
 PROMPT_FUTBOL = """Eres el editor de un canal español de Shorts de fútbol. De los TITULARES de hoy elige hasta 3
 noticias de fútbol para un vídeo de 40 segundos, la mejor primero: resultados y goles importantes, fichajes
 confirmados, récords, lesiones de estrellas, polémicas arbitrales, la selección.
@@ -187,6 +215,30 @@ def publicar(tipo: str, ruta: Path, config: dict = None) -> bool:
     return True
 
 
+def tipo_del_guion(guion: dict) -> str:
+    if guion.get("acertijo"):
+        return "acertijo"
+    if guion.get("futbol"):
+        return "futbol"
+    if guion.get("actualidad"):
+        return "actualidad"
+    if guion.get("anio_evento"):
+        return "efemeride"
+    return ""
+
+
+def en_cola(tipo: str, dia: date) -> str:
+    """El vídeo de ese tipo que ya está en la cola (o en YouTube) para salir ese día; "" si no hay."""
+    import programados
+    for video in programados.leer()["videos"]:
+        if video.get("hora", "")[:10] != dia.isoformat() or video.get("estado") == "error":
+            continue
+        guion = pa.leer_json(paso3_video.CARPETA_GUIONES / f"{video['nombre']}.json", {})
+        if tipo_del_guion(guion) == tipo and not guion.get("descartado"):
+            return video["nombre"]
+    return ""
+
+
 def _hacer(tipo: str, config: dict, crear_guion, intentos: int = 2) -> bool:
     """Crea el guion con `crear_guion()` (devuelve su ruta o None), lo monta y lo publica. Con dudas, otro intento."""
     for intento in range(intentos):
@@ -259,7 +311,9 @@ def _guion_futbol():
             continue
         registrar(f"Fútbol, candidata: {candidata.get('titular')}")
         busqueda = actualidad.buscar(str(candidata["busqueda"]), dias=2)
-        reconocidos = [i for i, a in enumerate(busqueda["articulos"]) if a["reconocido"]]
+        # Fuera las previas del mismo partido: si se cuelan, el guion acaba contando el partido como si fuera hoy
+        reconocidos = [i for i, a in enumerate(busqueda["articulos"])
+                       if a["reconocido"] and not NO_ES_NOTICIA.search(a.get("titulo", ""))]
         if len({busqueda["articulos"][i]["medio"] for i in reconocidos}) < 2:
             registrar("    descartada: la cuentan menos de 2 medios reconocidos")
             continue
@@ -269,6 +323,12 @@ def _guion_futbol():
         nuevos = _guiones_nuevos(inicio)
         if nuevos:
             guion = json.loads(nuevos[-1].read_text(encoding="utf-8"))
+            motivo = _es_previa(guion)
+            if motivo:
+                registrar(f"    descartada: el guion «{guion.get('titulo')}» es una previa ({motivo})")
+                guion["descartado"] = True
+                nuevos[-1].write_text(json.dumps(guion, ensure_ascii=False, indent=2), encoding="utf-8")
+                continue
             # Su estilo (dibujos, o fotos y dibujos) se elige en Ajustes → Estilo de los Shorts
             guion.update(futbol=True, personaje="futbolista")
             if "#futbol" not in [h.lower() for h in guion.get("hashtags", [])]:
@@ -277,6 +337,22 @@ def _guion_futbol():
             return nuevos[-1]
     registrar("Fútbol: ninguna noticia con medios suficientes ahora; se vuelve a mirar en la próxima revisión.")
     return None
+
+
+def _es_previa(guion: dict) -> str:
+    """Por qué el guion de fútbol es una previa y no una noticia ya pasada ("" si está bien)."""
+    import paso1_guiones
+    texto = " ".join([guion.get("titulo", "")] + [e.get("narracion", "") for e in guion.get("escenas", [])])
+    encontrado = GUION_PREVIA.search(texto)
+    if encontrado:
+        return f"dice «{encontrado.group(0)}»"
+    try:
+        juicio = json.loads(paso1_guiones.llamar_groq(
+            os.getenv("GROQ_API_KEY", ""), os.getenv("MODELO") or paso1_guiones.MODELO_POR_DEFECTO,
+            PROMPT_PASADO.format(hoy=date.today().isoformat()), texto))
+    except (ValueError, AttributeError):
+        return ""  # sin juez, vale lo que ya han filtrado las reglas
+    return "" if juicio.get("pasado") is not False else str(juicio.get("motivo") or "la IA lo ve como previa")
 
 
 def _gta6_listo():
@@ -363,6 +439,10 @@ def trabajar(config: dict, solo: str = "") -> None:
         if tipo in hechos_hoy() and not solo:
             registrar(f"{TIPOS[tipo]}: ya está hecho hoy.")
             continue
+        if tipo in ADELANTABLES and en_cola(tipo, date.today()):
+            apuntar(tipo, en_cola(tipo, date.today()))
+            registrar(f"{TIPOS[tipo]}: el de hoy ya estaba hecho por adelantado.")
+            continue
         try:
             # Con frases dudosas se prueba con otro tema (el acertijo no tiene datos que verificar)
             _hacer(tipo, config, CREADORES[tipo], intentos={"efemeride": 3, "futbol": 2}.get(tipo, 1))
@@ -374,8 +454,114 @@ def trabajar(config: dict, solo: str = "") -> None:
         except Exception:
             registrar("Error con la actualidad:\n" + traceback.format_exc())
     if not solo:
+        try:
+            _adelantar(config)
+        except Exception:
+            registrar("Error al adelantar vídeos:\n" + traceback.format_exc())
         _liberar_espacio(config)
+        try:
+            _largo_semanal(config)
+        except Exception:
+            registrar("Error con el vídeo largo de la semana:\n" + traceback.format_exc())
     registrar("=== Piloto automático: hecho por ahora ===")
+
+
+def _subidas_pendientes_hoy(config: dict) -> int:
+    """Las subidas que aún le faltan hoy al piloto (lo que no se puede adelantar: noticias y fútbol)."""
+    faltan = 0
+    if config.get("actualidad"):
+        faltan += max(0, ACTUALIDAD_AL_DIA - len([n for n in noticias_hoy() if n.get("publicado")]))
+    if config.get("futbol") and "futbol" not in hechos_hoy():
+        faltan += 1
+    return faltan
+
+
+def _adelantar(config: dict) -> None:
+    """Deja hechos y programados la efeméride y el acertijo de los próximos días, con las subidas que sobran hoy.
+    Uno por pasada y solo si, contando lo que falta de hoy, aún cabe en la cuota de YouTube."""
+    import programados
+    from datetime import timedelta
+    if ADELANTO_DIAS <= 0:
+        return
+    huecos = [(dia, tipo) for n in range(1, ADELANTO_DIAS + 1)
+              for dia in [date.today() + timedelta(days=n)]
+              for tipo in ADELANTABLES if config.get(tipo) and not en_cola(tipo, dia)]
+    if not huecos:
+        registrar(f"Por adelantado: ya están los de los próximos {ADELANTO_DIAS} días.")
+        return
+    libres = programados.MAX_SUBIDAS_DIA - programados.subidas_ultimas_24h() - _subidas_pendientes_hoy(config)
+    if libres <= 0:
+        registrar(f"Por adelantado: hoy no sobra cuota de YouTube (faltan {len(huecos)} por hacer); otro día.")
+        return
+    dia, tipo = huecos[0]
+    registrar(f"Por adelantado: {TIPOS[tipo].lower()} del {dia:%d-%m}.")
+    for _ in range({"efemeride": 3}.get(tipo, 1)):
+        inicio = time.time() - 1
+        if tipo == "efemeride":
+            pa.ejecutar("paso1_guiones.py", "--fecha", dia.isoformat(), "--cantidad", "1", "--sin-repetir",
+                        "--fecha-confirmada", "--idiomas", "es")
+        else:
+            pa.ejecutar("acertijos.py", "--cantidad", "1")
+        nuevos = _guiones_nuevos(inicio)
+        if not nuevos or not montar(nuevos[-1]):
+            registrar("    no se pudo hacer; se vuelve a probar en la próxima pasada.")
+            return
+        guion = json.loads(nuevos[-1].read_text(encoding="utf-8"))
+        if guion.get("sin_respaldo"):
+            registrar(f"    «{guion.get('titulo')}» tiene frases sin respaldo: pruebo con otro.")
+            guion["descartado"] = True
+            pa.escribir_json(nuevos[-1], guion)
+            continue
+        guion["verificado"], guion["verificado_automatico"] = True, True
+        pa.escribir_json(nuevos[-1], guion)
+        hora = datetime.combine(dia, datetime.strptime(FRANJA_DE[tipo], "%H:%M").time())
+        programados.anadir(nuevos[-1].stem, hora.strftime(programados.FORMATO))
+        programados.revisar()
+        registrar(f"✔ Por adelantado: «{guion.get('titulo')}» → {hora:%d-%m a las %H:%M}")
+        return
+
+
+def largos_pendientes() -> list:
+    """Los vídeos largos que aún no están en YouTube: (carpeta, guion). Son los que esperan tu revisión."""
+    pendientes = []
+    for guion_json in sorted((RAIZ / "salida" / "largos").glob("*/guion.json")):
+        guion = pa.leer_json(guion_json, {})
+        if guion and not guion.get("youtube") and not guion.get("descartado"):
+            pendientes.append((guion_json.parent, guion))
+    return pendientes
+
+
+def _largo_semanal(config: dict) -> None:
+    """Una vez por semana (en la primera pasada del lunes o después): el guion del vídeo largo, listo para revisar.
+    Si el de la semana anterior sigue sin revisar, no hace otro: te lo recuerda."""
+    if not config.get("largo_semanal", True):
+        return
+    estado = pa.leer_json(ESTADO, {})
+    semana = "{}-S{:02d}".format(*date.today().isocalendar()[:2])
+    if estado.get("largo_semana") == semana:
+        return
+    pendientes = largos_pendientes()
+    if pendientes:
+        carpeta, guion = pendientes[0]
+        registrar(f"Vídeo largo: «{guion.get('titulo') or guion.get('tema')}» sigue esperando tu revisión.")
+        avisos.notificar(f"{canal.NOMBRE} · vídeo largo de la semana",
+                         f"«{guion.get('titulo') or guion.get('tema')}» espera tu revisión en Vídeos largos. "
+                         "Son las horas que cuentan para monetizar.")
+    else:
+        hechos = {pa.leer_json(g, {}).get("tema") for g in (RAIZ / "salida" / "largos").glob("*/guion.json")}
+        for tema in [t for t in TEMAS_LARGOS if t not in hechos][:2]:  # si Wikipedia no da material, el siguiente
+            registrar(f"Vídeo largo de la semana: escribo el guion de «{tema}».")
+            if pa.ejecutar("video_largo.py", tema, "--solo-guion") == 0:
+                avisos.notificar(f"{canal.NOMBRE} · vídeo largo listo para revisar",
+                                 f"El guion de «{tema}» está en Vídeos largos. Revísalo (unos 30 min) y dale a "
+                                 "hacer el vídeo: son las horas que cuentan para monetizar.")
+                break
+        else:
+            registrar("Vídeo largo: no he podido escribir ningún guion esta semana.")
+            return
+    estado = pa.leer_json(ESTADO, {})
+    estado["largo_semana"] = semana
+    pa.escribir_json(ESTADO, estado)
 
 
 def _gta6_del_dia(config: dict) -> None:

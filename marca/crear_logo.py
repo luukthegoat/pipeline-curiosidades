@@ -1,6 +1,7 @@
-"""Foto de perfil de «Neon y Gasolina»: las iniciales «NG» en neón (rosa y cian) sobre fondo oscuro.
+"""Foto de perfil de «Cabeza Inquieta»: una cabeza de perfil dorada con una interrogación dentro y chispas encima.
 
-Estilo de neón de los 80, con el ambiente de Vice City pero sin copiar ningún logo de Rockstar.
+Los colores y la letra son los de los vídeos (el azul noche y el dorado del cierre, la letra Lilita One de los
+rótulos), para que el perfil y los Shorts se reconozcan como lo mismo. Sin texto: a 40 px no se leería.
 
 Crea en esta carpeta:
   - perfil_1080.png          : foto de perfil para TikTok / Instagram (1080x1080)
@@ -12,20 +13,21 @@ Uso (desde la carpeta principal):  .venv\\Scripts\\python.exe marca\\crear_logo.
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 CARPETA = Path(__file__).resolve().parent
+LETRA = CARPETA.parent / "menu" / "static" / "fuentes" / "LilitaOne-Regular.ttf"
 TAM = 1080
-ROSA = (255, 46, 136)
-CIAN = (25, 227, 255)
-BLANCO_ROSA = (255, 214, 235)
-BLANCO_CIAN = (215, 250, 255)
-FONDO_CENTRO = (44, 16, 70)
-FONDO_BORDE = (8, 4, 18)
+DORADO = (255, 196, 0)
+DORADO_CLARO = (255, 226, 110)
+DORADO_OSCURO = (214, 138, 0)
+BLANCO = (255, 250, 235)
+FONDO_CENTRO = (34, 42, 66)
+FONDO_BORDE = (8, 10, 18)
 
 
 def fuente(tamano: int) -> ImageFont.FreeTypeFont:
-    for nombre in ("ariblk.ttf", "arialbd.ttf"):
+    for nombre in (str(LETRA), "ariblk.ttf", "arialbd.ttf"):
         try:
             return ImageFont.truetype(nombre, tamano)
         except OSError:
@@ -34,7 +36,7 @@ def fuente(tamano: int) -> ImageFont.FreeTypeFont:
 
 
 def fondo(ancho: int = TAM, alto: int = TAM) -> Image.Image:
-    """Degradado radial morado oscuro (más claro en el centro)."""
+    """Degradado radial azul noche (más claro en el centro), como el fondo del cierre de los vídeos."""
     peq = (max(2, ancho // 8), max(2, alto // 8))
     img = Image.new("RGB", peq)
     pix = img.load()
@@ -46,65 +48,80 @@ def fondo(ancho: int = TAM, alto: int = TAM) -> Image.Image:
     return img.resize((ancho, alto), Image.BICUBIC)
 
 
-def neon(lienzo: Image.Image, dibujar, color, nucleo) -> Image.Image:
-    """Efecto de tubo de neón: halo ancho, halo cercano y el tubo con el centro casi blanco."""
-    resultado = lienzo.convert("RGBA")
-    for radio, alfa in ((48, 150), (18, 200), (6, 255)):
-        capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
-        dibujar(ImageDraw.Draw(capa), color + (alfa,))
-        resultado = Image.alpha_composite(resultado, capa.filter(ImageFilter.GaussianBlur(radio)))
-    capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
-    dibujar(ImageDraw.Draw(capa), color + (255,))
-    resultado = Image.alpha_composite(resultado, capa)
-    capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
-    dibujar(ImageDraw.Draw(capa), nucleo + (255,), fino=True)
-    return Image.alpha_composite(resultado, capa.filter(ImageFilter.GaussianBlur(2)))
+def _silueta(tam: int) -> Image.Image:
+    """Máscara de la cabeza de perfil, mirando a la derecha (dibujada a 4x y reducida, para bordes suaves)."""
+    k = 4 * tam / 1000
+    grande = Image.new("L", (round(1000 * k), round(1000 * k)), 0)
+    d = ImageDraw.Draw(grande)
+    p = lambda pts: [(x * k, y * k) for x, y in pts]  # noqa: E731
+    d.ellipse(p([(205, 165), (745, 705)]), fill=255)  # el cráneo
+    d.polygon(p([(640, 230), (712, 330), (742, 430), (752, 470), (808, 560), (800, 580), (752, 592), (762, 622),
+                 (746, 640), (760, 664), (742, 690), (738, 735), (706, 760), (640, 768), (626, 815), (640, 905),
+                 (360, 905), (372, 810), (300, 640)]), fill=255)  # la cara y el cuello
+    return grande.resize((tam, tam), Image.LANCZOS)
 
 
-def crear() -> Image.Image:
-    img = fondo()
-    f = fuente(470)
+def _degradado(tam: int, arriba, abajo) -> Image.Image:
+    img = Image.new("RGB", (1, 256))
+    for y in range(256):
+        img.putpixel((0, y), tuple(round(a + (b - a) * y / 255) for a, b in zip(arriba, abajo)))
+    return img.resize((tam, tam), Image.BICUBIC)
+
+
+def icono(tam: int = TAM, fondo_img: Image.Image = None) -> Image.Image:
+    """La cabeza dorada con la interrogación y las chispas, sobre el fondo (o el que se pase)."""
+    img = (fondo_img or fondo(tam, tam)).convert("RGBA")
+    mascara = _silueta(tam)
+    # Halo dorado detrás de la cabeza
+    halo = Image.new("RGBA", img.size, DORADO + (0,))
+    halo.putalpha(mascara.filter(ImageFilter.GaussianBlur(tam * 0.035)).point(lambda v: v * 0.55))
+    img = Image.alpha_composite(img, halo)
+    # La cabeza: degradado dorado con un borde algo más oscuro
+    cabeza = _degradado(tam, DORADO_CLARO, DORADO_OSCURO).convert("RGBA")
+    cabeza.putalpha(mascara)
+    img = Image.alpha_composite(img, cabeza)
+    borde = ImageChops.subtract(mascara, mascara.filter(ImageFilter.MinFilter(max(3, tam // 120 * 2 + 1))))
+    capa = Image.new("RGBA", img.size, DORADO_OSCURO + (0,))
+    capa.putalpha(borde)
+    img = Image.alpha_composite(img, capa)
+    # La interrogación, del color del fondo, dentro del cráneo
     d = ImageDraw.Draw(img)
-    ancho_n, ancho_g = d.textlength("N", font=f), d.textlength("G", font=f)
-    separacion = -20
-    x0 = (TAM - (ancho_n + ancho_g + separacion)) / 2
-    caja = d.textbbox((0, 0), "N", font=f)
-    y0 = (TAM - (caja[3] - caja[1])) / 2 - caja[1] - 10
-
-    def letra(texto, x):
-        def dibujar(dd, color, fino=False):
-            if fino:  # el centro brillante del tubo: el contorno, más estrecho
-                dd.text((x, y0), texto, font=f, fill=(0, 0, 0, 0), stroke_width=4, stroke_fill=color)
-            else:
-                dd.text((x, y0), texto, font=f, fill=(0, 0, 0, 0), stroke_width=16, stroke_fill=color)
-        return dibujar
-
-    img = neon(img, letra("N", x0), ROSA, BLANCO_ROSA)
-    img = neon(img, letra("G", x0 + ancho_n + separacion), CIAN, BLANCO_CIAN)
-
-    # Anillo de neón alrededor (rosa arriba, cian abajo), dentro del recorte en círculo
-    def arco(inicio, fin):
-        def dibujar(dd, color, fino=False):
-            r = 470
-            dd.arc((TAM / 2 - r, TAM / 2 - r, TAM / 2 + r, TAM / 2 + r), inicio, fin, fill=color, width=4 if fino else 12)
-        return dibujar
-
-    img = neon(img, arco(195, 345), ROSA, BLANCO_ROSA)
-    img = neon(img, arco(15, 165), CIAN, BLANCO_CIAN)
+    f = fuente(round(tam * 0.40))
+    caja = d.textbbox((0, 0), "?", font=f)
+    cx, cy = tam * 0.475, tam * 0.435
+    d.text((cx - (caja[0] + caja[2]) / 2, cy - (caja[1] + caja[3]) / 2), "?", font=f, fill=FONDO_BORDE + (255,))
+    # Chispas encima de la cabeza: es una cabeza «inquieta»
+    chispas = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    dc = ImageDraw.Draw(chispas)
+    centro = (tam * 0.475, tam * 0.435)
+    for angulo, largo in ((-150, 0.075), (-118, 0.09), (-90, 0.10), (-62, 0.09), (-30, 0.075)):
+        a = math.radians(angulo)
+        r0 = tam * 0.315
+        x0, y0 = centro[0] + math.cos(a) * r0, centro[1] + math.sin(a) * r0
+        x1, y1 = centro[0] + math.cos(a) * (r0 + tam * largo), centro[1] + math.sin(a) * (r0 + tam * largo)
+        dc.line((x0, y0, x1, y1), fill=BLANCO + (255,), width=max(2, round(tam * 0.022)))
+        for x, y in ((x0, y0), (x1, y1)):
+            r = tam * 0.011
+            dc.ellipse((x - r, y - r, x + r, y + r), fill=BLANCO + (255,))
+    brillo = chispas.filter(ImageFilter.GaussianBlur(tam * 0.012))
+    img = Image.alpha_composite(Image.alpha_composite(img, brillo), chispas)
     return img.convert("RGB")
 
 
-def crear_youtube(tam: int = 800, escala: float = 0.86) -> Image.Image:
-    """Versión para YouTube: algo más pequeña y centrada, para que el recorte en círculo no corte el anillo."""
-    base = crear()
-    fondo_limpio = fondo()
-    reducido = base.resize((round(TAM * escala), round(TAM * escala)), Image.LANCZOS)
-    mascara = Image.new("L", reducido.size, 0)
-    ImageDraw.Draw(mascara).ellipse((0, 0, *reducido.size), fill=255)
-    mascara = mascara.filter(ImageFilter.GaussianBlur(reducido.width * 0.04))
-    margen = (TAM - reducido.width) // 2
-    fondo_limpio.paste(reducido, (margen, margen), mascara)
-    return fondo_limpio.resize((tam, tam), Image.LANCZOS)
+def crear() -> Image.Image:
+    """Perfil de 1080: el icono algo reducido y bajado, para que las chispas no se corten en el círculo."""
+    lienzo = fondo()
+    dentro = icono(round(TAM * 0.86), fondo(round(TAM * 0.86), round(TAM * 0.86)))
+    mascara = Image.new("L", dentro.size, 0)
+    ImageDraw.Draw(mascara).ellipse((0, 0, *dentro.size), fill=255)
+    mascara = mascara.filter(ImageFilter.GaussianBlur(dentro.width * 0.05))
+    margen = (TAM - dentro.width) // 2
+    lienzo.paste(dentro, (margen, margen + round(TAM * 0.03)), mascara)
+    return lienzo
+
+
+def crear_youtube(tam: int = 800) -> Image.Image:
+    return crear().resize((tam, tam), Image.LANCZOS)
 
 
 def vista_previa(perfil: Image.Image) -> Image.Image:

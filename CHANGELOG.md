@@ -3,6 +3,33 @@
 Todos los cambios importantes del proyecto, del más reciente al más antiguo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [3.6.0] - 2026-12-17
+
+### Cambiado
+- **El canal pasa a llamarse «Cabeza Inquieta» (@CabezaInquieta)** y vuelve a los vídeos de antes de GTA 6
+  (efemérides, acertijos, fútbol y actualidad). Marca nueva en `marca/`: cabeza dorada con una interrogación sobre azul
+  noche, con los colores y la letra de los vídeos.
+- **Acertijos en serie**: el título lleva « | Acertijo n.º N» y van a su lista «Acertijos con solución»; el fútbol, a
+  «Fútbol en un minuto».
+- **Cierre que da una razón para suscribirse** según el tipo de vídeo («Mañana, el acertijo 9. Suscríbete para no
+  perdértelo», «Cada día, lo que pasó un día como hoy…»), en vez de «¿Quieres más?».
+- **Agente del canal más fiable**: presupuesto propio de cuota de YouTube (deja sitio a las subidas del piloto),
+  comentarios desde la última lectura y respuestas a respuestas, sin contestar dos veces ni editar dos veces el mismo
+  vídeo, estadísticas por tipo, efecto medido de las ediciones, revisión de lo programado antes de que salga, avisos
+  como mucho uno al día por tema y una memoria corta que se reescribe en cada pasada.
+
+### Añadido
+- **Vídeos por adelantado**: el piloto deja hechos y programados la efeméride y el acertijo de los próximos 3 días
+  (`PILOTO_ADELANTO_DIAS`) con la subida que sobra de la cuota diaria; si el ordenador se queda apagado, el canal sigue
+  publicando.
+- **Vídeo largo semanal**: cada lunes el piloto escribe el guion de un tema de historia muy buscado y avisa para que lo
+  revises en «Vídeos largos». Si el anterior sigue sin revisar, lo recuerda en vez de hacer otro.
+
+### Corregido
+- **Previas de fútbol publicadas como noticia**: se descartan los artículos y los guiones que cuentan un partido aún
+  por jugar («se enfrentan esta noche»), y una IA comprueba que el guion cuente algo ya pasado.
+- Los vídeos largos ya no abandonan un tema cuando Groq devuelve un JSON roto: se repite la llamada.
+
 ## [3.5.1] - 2026-12-11
 
 ### Corregido

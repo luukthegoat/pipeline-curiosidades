@@ -191,7 +191,9 @@ def guion_de(acertijo: dict, numero: int) -> dict:
     escenas = [{"numero": i, **e} for i, e in enumerate(escenas, start=1)]
     return {
         "fecha": date.today().isoformat(), "anio_evento": None, "evento": f"Acertijo {numero}", "idioma": "es",
-        "titulo": acertijo["titulo"], "palabras": paso1_guiones.contar_palabras(escenas),
+        # El número en el título: es una serie, y quien ve uno busca el siguiente
+        "titulo": f"{acertijo['titulo'].rstrip()} | Acertijo n.º {numero}",
+        "palabras": paso1_guiones.contar_palabras(escenas),
         "escenas": escenas, "nombre_corto": f"Acertijo {numero}", "gancho": "",  # el gancho taparía la viñeta
         "musica": "misterio",
         "hashtags": ["#acertijo", "#adivinanza", "#reto", "#ingenio"],

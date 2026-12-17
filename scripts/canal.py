@@ -8,6 +8,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-NOMBRE = (os.getenv("NOMBRE_CANAL") or "Neón y Gasolina").strip()
-HANDLE = (os.getenv("HANDLE_CANAL") or "@NeonYGasolina").strip()
+NOMBRE = (os.getenv("NOMBRE_CANAL") or "Cabeza Inquieta").strip()
+HANDLE = (os.getenv("HANDLE_CANAL") or "@CabezaInquieta").strip()
 INICIALES = "".join(p[0] for p in NOMBRE.replace(" y ", " ").split()[:2]).upper() or "NG"
